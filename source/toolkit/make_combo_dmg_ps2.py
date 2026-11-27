@@ -4107,12 +4107,15 @@ def patch_frameadv(b, off):
     tick = opt_asm(FA.tick_source(PRACTICE_FLAG), FA.FA_CODE)
     draw = opt_asm(FA.draw_source(), FA.FA_DRAW)
     assert FA.FA_CODE + len(tick) <= FA.FA_DRAW, hex(len(tick))
-    assert FA.FA_DRAW + len(draw) <= FA.FA_DATA, hex(len(draw))
-    for a, code in ((FA.FA_CODE, tick), (FA.FA_DRAW, draw)):
+    assert FA.FA_DRAW + len(draw) <= 0x3A8800, hex(len(draw))        # 0x3A88xx.. crashed as code (ukemi_ps2.py)
+    su = opt_asm(FA.su_source(), FA.SU_CODE)                         # startup display (2026-11-27)
+    assert FA.SU_CODE + len(su) <= FA.SU_END, hex(len(su))
+    for a, code in ((FA.FA_CODE, tick), (FA.FA_DRAW, draw), (FA.SU_CODE, su)):
         assert not any(b[off(a):off(a) + len(code)]), f"frameadv region {a:#x} not zero"
         b[off(a):off(a) + len(code)] = code
     assert not any(b[off(FA.FA_DATA):off(FA.FA_DATA) + FA.FA_DATA_SIZE]), "frameadv data not zero"
-    return len(tick), len(draw)
+    assert not any(b[off(FA.SU_DATA):off(FA.SU_DATA) + FA.SU_DATA_SIZE]), "startup data not zero"
+    return len(tick), len(draw), len(su)
 
 
 GA_LIST_SHORT = 0x3D2F38          # vanilla GUARD list of the other ACTIONs: OFF, DOWN, S-SHIFT

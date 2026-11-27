@@ -40,6 +40,7 @@ DROP_AIR = False             # True: air hits show nothing (first version); ATG 
 # name-entry glyph indices (NAME_ORDER in the builder)
 G_PLUS, G_MINUS, G_F, G_SPACE = 54, 55, 5, 60
 ADV, SPACE_ADV = 14, 8
+GAP = 5                       # startup ends GAP px left of the centre, the advantage starts GAP px right of it
 COL_PLUS = 0xFF50B4FF         # 0xAARRGGBB vertex colour of the printer (white glyphs are tinted): light blue
 COL_MINUS = 0xFFFF4040        # red
 COL_ZERO = 0xFFFFFFFF         # white
@@ -235,7 +236,9 @@ fa_prev:
     lw $t1, {D_HS + side * 8 + 4}($t8)
     sw $t1, {sd + S_PREAIR}($t8)
 """)
-    s.append("""
+    s.append(f"""
+    j {SU_CODE:#x}
+    nop
 fa_ret0:
     jr $ra
     nop
@@ -243,36 +246,337 @@ fa_ret0:
     return "".join(s)
 
 
+# ---------------------------------------------------------------------------------------------------------------------------
+# Startup display (2026-11-27, found with PINE recordings of Oswald and Kyo, all values equal to the wiki S column):
+# * a move starts when the attack bits +0x490 & 3 rise, or when the action changes during an attack whose active frame was already
+#   seen AND a button was pressed AFTER that active frame (cancel / chain / follow-up input; 214A(1) > 214A(2), throw 97 > 177,
+#   super 218 > 216 > 220 and Clark's command grab slam run on by themselves and are not new moves; the wiki counts 214A(2)
+#   "after the first hit").  test1 cleared the press only at the move start: the throw / super input itself or a held button
+#   then made the automatic follow-up action a new move (ATG 2026-11-27: throws and 2363214A showed their value for one frame,
+#   then 0; Clark's slam showed 1).
+# * the counter advances on every frame of the move except hit stop (+0x494 bit 27) and the own super freeze (team +0x10 bit
+#   0x40000, set on F1-F27 of the 28F freeze; the wiki counts F1 and the frames after the freeze).
+# * startup = counter on the first frame with an attack box (same box rule as GA_LA: ids 0x20-0x60, 0x6E-0x7F in slots 0-3 of
+#   +0x314 masked by +0x39E), or on the first new attack box of one of the side's projectiles (team +0x100 list, obj +0x10 has
+#   the same box layout), or on the throw box (slot 4, +0x39E bit 0x10) that throws and command grabs have on the frame they
+#   connect (normal throw 1, Kyo LDM 1 on F28 of the freeze).  test1 also had a fallback "opponent reaction rises -> counter - 1";
+#   removed, it produced the 0 values together with the press bug.
+# * a move that ends without an active frame keeps counting while the side has a projectile object (Oswald 623P cards hit after
+#   he recovered; ATG 2026-11-27), until its box appears, a new move starts, the side is hit or PROJ_WAIT frames pass.
+# * nothing is measured while the side itself is in a reaction (hit, thrown).
+SU_CODE = 0x3B2800            # zero run 0x3B27AC..0x3B2E00 (UKEMI data starts at 0x3B2E00)
+SU_DATA = 0x3B2D00
+SU_STRIDE = 0x30
+SU_DATA_SIZE = 2 * SU_STRIDE
+SU_END = 0x3B2D00             # code limit
+PAD_EDGE = 0x9BEA24           # + port * 0xC: pressed edge; the code reads the HELD word at -4 (0x8000 Square .. 0x0100 L2: all
+                              # buttons = 0xFF00) and builds its own one-frame edge with U_HELD
+PROJ_LIST = 0x100             # team + 0x100: projectile objects (8 slots used)
+PROJ_SLOTS = 8
+U_ON, U_CNT, U_SEEN, U_VAL, U_VALID, U_P490, U_PACT, U_PRESS, U_HELD, U_PPREV, U_ANYP = range(0, 0x2C, 4)
+PROJ_WAIT = 300               # a move that ends before its active frame keeps counting while one of its projectile objects exists
+                              # (Oswald 623P: he recovers before the cards hit, wiki 58/63), up to PROJ_WAIT frames
+
+
+def su_source():
+    m_hi, m_lo = hi_lo(MODE_ADDR)
+    d_hi, d_lo = hi_lo(SU_DATA)
+    t_hi, t_lo = hi_lo(TEAM0)
+    s = [f"""
+    daddu $v1, $ra, $zero
+    lui $t8, {d_hi:#x}
+    addiu $t8, $t8, {sx(d_lo)}
+"""]
+    for side in (0, 1):
+        s.append(f"""
+    lui $t0, {t_hi:#x}
+    addiu $t0, $t0, {sx(t_lo) + side * TEAM_STRIDE}
+    lbu $t1, 3($t0)
+    sll $t1, $t1, 2
+    addu $t1, $t0, $t1
+    lw $t1, 0x78($t1)
+    beqz $t1, su_ret
+    nop
+    lw $a{side}, 0x10($t1)
+    beqz $a{side}, su_ret
+    nop
+""")
+    for side in (0, 1):
+        c, o = f"$a{side}", f"$a{1 - side}"
+        sd = side * SU_STRIDE
+        e_hi, e_lo = hi_lo(PAD_EDGE + side * 0xC)
+        s.append(f"""
+    lui $t9, {t_hi:#x}
+    addiu $t9, $t9, {sx(t_lo) + side * TEAM_STRIDE}
+    lw $t1, 0x490({c})
+    andi $t1, $t1, 3
+    lhu $t2, 0xEC({c})
+    lw $t3, 0x494({c})
+    lui $t4, {e_hi:#x}
+    lw $t4, {sx(e_lo) - 4}($t4)
+    andi $t4, $t4, 0xFF00
+    lw $t5, {sd + U_HELD}($t8)
+    sw $t4, {sd + U_HELD}($t8)
+    nor $t5, $t5, $zero
+    and $t4, $t4, $t5
+    beqz $t4, su_np{side}
+    nop
+    addiu $t4, $zero, 1
+    sw $t4, {sd + U_PRESS}($t8)
+su_np{side}:
+    addu $a3, $zero, $zero
+    sw $zero, {sd + U_ANYP}($t8)
+    addiu $t0, $t9, {PROJ_LIST}
+    addiu $t5, $zero, {PROJ_SLOTS}
+su_pl{side}:
+    lw $a2, 0($t0)
+    lui $t7, 0x10
+    sltu $t6, $a2, $t7
+    bnez $t6, su_pn{side}
+    lui $t7, 0x200
+    sltu $t6, $a2, $t7
+    beqz $t6, su_pn{side}
+    nop
+    lw $a2, 0x10($a2)
+    lui $t7, 0x10
+    sltu $t6, $a2, $t7
+    bnez $t6, su_pn{side}
+    lui $t7, 0x200
+    sltu $t6, $a2, $t7
+    beqz $t6, su_pn{side}
+    addiu $t6, $zero, 1
+    sw $t6, {sd + U_ANYP}($t8)
+    bal su_box
+    nop
+    or $a3, $a3, $v0
+su_pn{side}:
+    addiu $t5, $t5, -1
+    bnez $t5, su_pl{side}
+    addiu $t0, $t0, 4
+    beqz $t1, su_nonew{side}
+    nop
+    lw $t5, {sd + U_P490}($t8)
+    beqz $t5, su_new{side}
+    nop
+    lw $t5, {sd + U_PACT}($t8)
+    beq $t5, $t2, su_nonew{side}
+    nop
+    lw $t5, {sd + U_SEEN}($t8)
+    beqz $t5, su_nonew{side}
+    nop
+    lw $t5, {sd + U_PRESS}($t8)
+    beqz $t5, su_nonew{side}
+    nop
+su_new{side}:
+    addiu $t5, $zero, 1
+    sw $t5, {sd + U_ON}($t8)
+    sw $zero, {sd + U_CNT}($t8)
+    sw $zero, {sd + U_SEEN}($t8)
+    sw $zero, {sd + U_PRESS}($t8)
+su_nonew{side}:
+    lw $t5, {sd + U_ON}($t8)
+    beqz $t5, su_end{side}
+    nop
+    andi $t6, $t3, 1
+    bnez $t6, su_off{side}
+    nop
+    srl $t6, $t3, 27
+    andi $t6, $t6, 1
+    bnez $t6, su_nocnt{side}
+    nop
+    lw $t6, 0x10($t9)
+    lui $t7, 4
+    and $t6, $t6, $t7
+    bnez $t6, su_nocnt{side}
+    nop
+    lw $t6, {sd + U_CNT}($t8)
+    addiu $t6, $t6, 1
+    sw $t6, {sd + U_CNT}($t8)
+su_nocnt{side}:
+    lw $t6, {sd + U_SEEN}($t8)
+    bnez $t6, su_chk{side}
+    nop
+    daddu $a2, {c}, $zero
+    bal su_box
+    nop
+    bnez $v0, su_lat{side}
+    nop
+    lw $t6, {sd + U_PPREV}($t8)
+    sltu $t6, $t6, $a3
+    beqz $t6, su_chk{side}
+    nop
+su_lat{side}:
+    lw $t6, {sd + U_CNT}($t8)
+    sw $t6, {sd + U_VAL}($t8)
+    addiu $t7, $zero, 1
+    sw $t7, {sd + U_VALID}($t8)
+    sw $t7, {sd + U_SEEN}($t8)
+    sw $zero, {sd + U_PRESS}($t8)
+su_chk{side}:
+    bnez $t1, su_end{side}
+    nop
+    lw $t6, {sd + U_SEEN}($t8)
+    bnez $t6, su_off{side}
+    nop
+    lw $t6, {sd + U_ANYP}($t8)
+    beqz $t6, su_off{side}
+    nop
+    lw $t6, {sd + U_CNT}($t8)
+    sltiu $t6, $t6, {PROJ_WAIT}
+    bnez $t6, su_end{side}
+    nop
+su_off{side}:
+    sw $zero, {sd + U_ON}($t8)
+su_end{side}:
+    sw $t1, {sd + U_P490}($t8)
+    sw $t2, {sd + U_PACT}($t8)
+    sw $a3, {sd + U_PPREV}($t8)
+""")
+    s.append("""
+su_ret:
+    jr $v1
+    nop
+su_box:
+    lbu $t4, 0x39E($a2)
+""")
+    for k in range(4):
+        s.append(f"""
+    andi $t7, $t4, {1 << k}
+    beqz $t7, su_bn{k}
+    lbu $t7, {0x314 + k * 10 + 4}($a2)
+    addiu $t6, $t7, -0x20
+    sltiu $t6, $t6, 0x41
+    bnez $t6, su_byes
+    addiu $t6, $t7, -0x6E
+    sltiu $t6, $t6, 0x12
+    bnez $t6, su_byes
+    nop
+su_bn{k}:
+""")
+    # slot 4 = throw box (normal throw id 2 on throw F1, Kyo LDM id 5 on F28 of the freeze; only present when the grab connects)
+    s.append("""
+    andi $t7, $t4, 0x10
+    bnez $t7, su_byes
+    nop
+    jr $ra
+    addu $v0, $zero, $zero
+su_byes:
+    jr $ra
+    addiu $v0, $zero, 1
+""")
+    return "".join(s)
+
+
 def draw_source():
-    """fa_draw(a0 = side, a1 = center x, a2 = y): '+N' / '-N' / '+0' with colour, nothing while no valid result."""
+    """fa_draw(a0 = side, a1 = center x, a2 y): startup 'NF' in white, right-aligned left of center x (SU_DATA), then the frame
+    advantage '+N' / '-N' / '+0' with colour, left-aligned right of center x (FA_DATA).  Each part only while it has a result."""
     d_hi, d_lo = hi_lo(FA_DATA)
+    u_hi, u_lo = hi_lo(SU_DATA)
     g_hi, g_lo = hi_lo(GLYPHTAB)
     c_hi, c_lo = hi_lo(CTX)
     p_hi, p_lo = hi_lo(COL_PLUS)
     n_hi, n_lo = hi_lo(COL_MINUS)
 
-    def digit(reg, tag):
-        return f"""
+    def number(tag):
+        """$t6 = value >= 0: appends up to 3 digits at $t5 (clamped to 999)."""
+        def digit(reg, t):
+            return f"""
     addiu $t4, $zero, 35
-    beqz {reg}, dz{tag}
+    beqz {reg}, dz{t}
     nop
     addiu $t4, {reg}, 25
-dz{tag}:
+dz{t}:
     sb $t4, 0($t5)
     addiu $t5, $t5, 1
 """
+        return f"""
+    sltiu $t4, $t6, 1000
+    bnez $t4, fo{tag}
+    nop
+    addiu $t6, $zero, 999
+fo{tag}:
+    addu $t7, $zero, $zero
+fh{tag}:
+    sltiu $t4, $t6, 100
+    bnez $t4, fhd{tag}
+    nop
+    addiu $t6, $t6, -100
+    addiu $t7, $t7, 1
+    b fh{tag}
+    nop
+fhd{tag}:
+    addu $t9, $zero, $zero
+ft{tag}:
+    sltiu $t4, $t6, 10
+    bnez $t4, ftd{tag}
+    nop
+    addiu $t6, $t6, -10
+    addiu $t9, $t9, 1
+    b ft{tag}
+    nop
+ftd{tag}:
+    beqz $t7, fnh{tag}
+    nop
+{digit('$t7', 'h' + tag)}
+    b fdt{tag}
+    nop
+fnh{tag}:
+    beqz $t9, fdo{tag}
+    nop
+fdt{tag}:
+{digit('$t9', 't' + tag)}
+fdo{tag}:
+{digit('$t6', 'o' + tag)}
+    addiu $t4, $zero, 255
+    sb $t4, 0($t5)
+"""
     return f"""
-    addiu $sp, $sp, -0x60
-    sd $ra, 0x58($sp)
-    sd $s0, 0x50($sp)
-    sd $s1, 0x48($sp)
-    sd $s2, 0x40($sp)
-    sd $s3, 0x38($sp)
-    daddu $s1, $a1, $zero
+    addiu $sp, $sp, -0x70
+    sd $ra, 0x68($sp)
+    sd $s0, 0x60($sp)
+    sd $s1, 0x58($sp)
+    sd $s2, 0x50($sp)
+    sd $s3, 0x48($sp)
+    sd $s4, 0x40($sp)
+    sd $s5, 0x38($sp)
+    daddu $s4, $a1, $zero
     daddu $s2, $a2, $zero
+    daddu $s5, $a0, $zero
+    lui $t8, {u_hi:#x}
+    addiu $t8, $t8, {sx(u_lo)}
+    addiu $t0, $zero, {SU_STRIDE}
+    mult $t0, $a0
+    mflo $t0
+    addu $t8, $t8, $t0
+    lw $t0, {U_VALID}($t8)
+    beqz $t0, fd_fa
+    nop
+    lw $t6, {U_VAL}($t8)
+    bgez $t6, fd_su_pos
+    nop
+    addu $t6, $zero, $zero
+fd_su_pos:
+    addiu $t5, $sp, 0
+{number('s')}
+    addiu $t4, $zero, {G_F}
+    sb $t4, 0($t5)
+    addiu $t4, $zero, 255
+    sb $t4, 1($t5)
+    addiu $t5, $t5, 1
+    addiu $t0, $sp, 0
+    subu $t0, $t5, $t0
+    addiu $t1, $zero, {ADV}
+    mult $t0, $t1
+    mflo $t0
+    subu $s1, $s4, $t0
+    addiu $s1, $s1, -{GAP}
+    addiu $s3, $zero, -1
+    bal fd_put
+    nop
+fd_fa:
     lui $t8, {d_hi:#x}
     addiu $t8, $t8, {sx(d_lo)}
-    sll $t0, $a0, 5
+    sll $t0, $s5, 5
     addu $t8, $t8, $t0
     lw $t0, {D_SIDE + S_VALID}($t8)
     beqz $t0, fd_end
@@ -305,70 +609,29 @@ fd_pos:
     sb $t4, 0($t5)
     addiu $t5, $t5, 1
 fd_abs:
-    sltiu $t4, $t6, 1000
-    bnez $t4, fd_ok
+{number('a')}
+    addiu $s1, $s4, {GAP}
+    bal fd_put
     nop
-    addiu $t6, $zero, 999
-fd_ok:
-    addu $t7, $zero, $zero
-fd_hl:
-    sltiu $t4, $t6, 100
-    bnez $t4, fd_hd
-    nop
-    addiu $t6, $t6, -100
-    addiu $t7, $t7, 1
-    b fd_hl
-    nop
-fd_hd:
-    addu $t9, $zero, $zero
-fd_tl:
-    sltiu $t4, $t6, 10
-    bnez $t4, fd_td
-    nop
-    addiu $t6, $t6, -10
-    addiu $t9, $t9, 1
-    b fd_tl
-    nop
-fd_td:
-    beqz $t7, fd_noh
-    nop
-{digit('$t7', 'h')}
-    b fd_t
-    nop
-fd_noh:
-    beqz $t9, fd_o
-    nop
-fd_t:
-{digit('$t9', 't')}
-fd_o:
-{digit('$t6', 'o')}
-    addiu $t4, $zero, 255
-    sb $t4, 0($t5)
-    addiu $t1, $sp, 0
-    addu $t0, $zero, $zero
-fd_wl:
-    lbu $t4, 0($t1)
-    addiu $t2, $zero, 255
-    beq $t4, $t2, fd_wd
-    nop
-    addiu $t2, $zero, {G_SPACE}
-    addiu $t3, $zero, {ADV}
-    bne $t4, $t2, fd_wn
-    nop
-    addiu $t3, $zero, {SPACE_ADV}
-fd_wn:
-    addu $t0, $t0, $t3
-    addiu $t1, $t1, 1
-    b fd_wl
-    nop
-fd_wd:
-    srl $t0, $t0, 1
-    subu $s1, $s1, $t0
+fd_end:
+    ld $ra, 0x68($sp)
+    ld $s0, 0x60($sp)
+    ld $s1, 0x58($sp)
+    ld $s2, 0x50($sp)
+    ld $s3, 0x48($sp)
+    ld $s4, 0x40($sp)
+    ld $s5, 0x38($sp)
+    jr $ra
+    addiu $sp, $sp, 0x70
+
+# fd_put: draws the glyph string at 0($sp) (255-terminated) from x = $s1, y = $s2, colour $s3; keeps its return address at 0x30($sp)
+fd_put:
+    sd $ra, 0x30($sp)
     addiu $s0, $sp, 0
 fd_dl:
     lbu $t4, 0($s0)
     addiu $t2, $zero, 255
-    beq $t4, $t2, fd_end
+    beq $t4, $t2, fd_pr
     nop
     sll $t4, $t4, 3
     lui $t0, {g_hi:#x}
@@ -390,23 +653,12 @@ fd_dl:
     mtc1 $t2, $f15
     jal {PRINTER:#x}
     nop
-    lbu $t4, 0($s0)
-    addiu $t2, $zero, {G_SPACE}
-    addiu $t3, $zero, {ADV}
-    bne $t4, $t2, fd_adv
-    nop
-    addiu $t3, $zero, {SPACE_ADV}
-fd_adv:
-    addu $s1, $s1, $t3
+    addiu $s1, $s1, {ADV}
     addiu $s0, $s0, 1
     b fd_dl
     nop
-fd_end:
-    ld $ra, 0x58($sp)
-    ld $s0, 0x50($sp)
-    ld $s1, 0x48($sp)
-    ld $s2, 0x40($sp)
-    ld $s3, 0x38($sp)
+fd_pr:
+    ld $ra, 0x30($sp)
     jr $ra
-    addiu $sp, $sp, 0x60
+    nop
 """
