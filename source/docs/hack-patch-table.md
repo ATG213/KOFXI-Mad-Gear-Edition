@@ -223,3 +223,26 @@ zero first, so NORMAL resets to 0) and play normally afterwards. The 3/4/5 stock
   (button config in the options menu, outside practice mode; GAME OPTION texture slot 2). `practice_labels.py --command-enemy` writes the same rects into both
   (`ENEMY_TARGETS`): ENEMY (190,64,66,32), QUICK (192,352,64,32), RESET (192,384,64,32). Keep clear of the colon sprite rect (160,384,32,32).
   Until Mad Gear 1.5 only the SPR02 copy was patched, so the options screen showed an empty field.
+
+## Startup display (practice, next version)
+One extra line under the DMG/STUN block of each side (`toolkit/frameadv_ps2.py`, details and the measured rules in its comments):
+* **Frame advantage** (right of the centre, `+N` blue / `-N` red / `+0` white): after a contact, the first frame each side is no longer busy; code `FA_CODE`
+  `0x3A8000`, state `FA_DATA` `0x3A9800`.
+* **Startup** (left of the centre, `NF` white, only on the attacker's side): counter from the start of the move without hit stop (`+0x494` bit 27) and without the
+  own super freeze (team `+0x10` bit `0x40000`, F1-F27 of the 28F freeze), read on the first frame with an attack box (slots 0-3, ids 0x20-0x60 / 0x6E-0x7F),
+  a throw box (slot 4, `+0x39E` bit `0x10`; throws and command grabs) or a new box of one of the side's projectiles (team `+0x100` list, `obj+0x10` has the
+  char box layout).  A move starts when `+0x490 & 3` rises, or on an action change after the active frame with a button press after that frame (cancels, chains,
+  follow-up inputs; automatic follow-ups such as Oswald 214A(2), super continuations or Clark's command grab slam keep the value).  A move that ends before its
+  active frame keeps counting while a projectile object exists (Oswald 623P, up to 300 frames).  Checked against the wiki with Oswald (normals, jump attacks,
+  2D, 6A 39, 214A/C, 236A/B, 214B 26, 623P, 2363214A 3, LDM 2, 63214,63214P 9, throw 1), Kyo LDM 1 (connects on F28 inside the freeze) and Clark's grab super.
+  Code `SU_CODE` `0x3B2800` (entered with `j` at the end of the frame advantage tick), state `SU_DATA` `0x3B2D00`; the drawer `fa_draw` (`0x3A8400`, must
+  end before `0x3A8800`) draws both parts.
+* Char `+0x404` is NOT usable as "frame of the move": it restarts with every animation segment (specials, supers).
+
+## Throw and chip damage in the DMG / STUN display (2026-11-27, tested)
+Normal throws do not count as a combo hit (the attacker's combo counter team `+7` stays 0), so the no-combo path took the current HP as the next start
+value every frame and throw damage was never shown (old bug).  The two start-value stores of that path are now `jal TH_STUB` (`0x3B1900`, hack group combo):
+an event starts on the rising edge of "victim in a reaction (`+0x494` bit 0) or in guard stun (`+0x530 & 0x400`)" while no combo ran in the previous frame
+(marker `DATA+0xC0` = -1); during the event the start values stay and DMG / STUN = start - current (a blocked normal without chip shows 0, the chip of one
+block string adds up), the HITS line is hidden and the hold timer is armed in normal matches.  A reaction that continues from a combo (knockdown) is no event,
+the combo result stays.  State `TH_STATE` `0x3B1AE0` (+0 busy last frame, +8 event shown, per side +4).

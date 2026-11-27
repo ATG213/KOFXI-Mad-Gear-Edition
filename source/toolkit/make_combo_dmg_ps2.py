@@ -281,8 +281,8 @@ stok{i}:
     addu $s3, $t5, $t1
     bnez $s5, active
     nop
-    sw $t2, 0($s4)
-    sw $t9, 0($s3)
+    jal {TH_STUB:#x}
+    nop
     # marker "no combo running" (-1 in DATA+0xC0+4*side): the first combo frame sees it and starts a fresh running max.  The combo counter
     # itself stays 1 for many frames until the 2nd hit, so it cannot tell the first frame (the max would be reset every frame and count down).
     sll $t1, $s1, 2
@@ -640,6 +640,101 @@ def assert_no_pic(code, base, name):
     for i in md.disasm(code, base):
         bad = i.mnemonic == "jalr" or (i.mnemonic == "ld" and "($gp)" in i.op_str.replace(" ", ""))
         assert not bad, f"{name}: PIC call at {i.address:#x}: {i.mnemonic} {i.op_str} (use absolute `jal 0x..` or `bal`)"
+
+
+# Throw damage (2026-11-27, ATG: "the DMG display does not show throw damage", old bug): normal throws do not count as a combo hit,
+# the attacker's combo counter (team +7) stays 0 for the whole throw (Oswald throw: victim HP 112 -> 96 on throw frame 25, counter 0),
+# so the no-combo path stored the current HP as the next start value every frame and the damage was never shown.  The two stores of that
+# path (`sw $t2, 0($s4)` start HP sum, `sw $t9, 0($s3)` start stun sum) are now `jal TH_STUB`: while the victim is in a reaction
+# (char +0x494 bit 0) or in guard stun (+0x530 & 0x400: chip damage counts too, ATG 2026-11-27; the chip of one block string adds up
+# while the guard stun lasts), and the previous frame had no combo either (marker -1 in
+# DATA+0xC0+4*side; the first no-combo frame after a combo, e.g. a knockdown, still takes the new start values), the start values stay and
+# the drop is shown as DMG / STUN (hit count 1 hides the HITS line; the hold timer is armed for normal matches).  Command grabs that count
+# as a hit go through the combo path as before.
+TH_STUB = 0x3B1900            # zero run 0x3B1804..0x3B1B00 (the old GA_CR place, free since the look-ahead moved GA_CR to 0x3B1410)
+TH_END = 0x3B1AE0
+TH_STATE = 0x3B1AE0          # per side: +0 victim busy last frame, +8 event shown (sides at +0/+4 and +8/+0xC)
+
+
+def throwdmg_stub():
+    """See the comment above TH_STUB.  Per side state at TH_STATE: +0 victim busy (reaction or guard stun) in the previous frame,
+    +8 a no-combo event (throw, block, single reaction) is being shown.  A new event starts on the rising edge of 'busy' while no combo
+    runs and resets the shown values (a blocked normal without chip shows 0, ATG 2026-11-27); a reaction that continues from a combo
+    (knockdown) is not an event and leaves the combo result alone."""
+    t_hi, t_lo = hi_lo(TEAM0)
+    s_hi, s_lo = hi_lo(TH_STATE)
+    return f"""
+    lui $t7, {s_hi:#x}
+    addiu $t7, $t7, {sx(s_lo)}
+    sll $t1, $s1, 2
+    addu $t7, $t7, $t1
+    addu $t5, $zero, $zero
+    xori $t0, $s1, 1
+    addiu $t4, $zero, {STRIDE}
+    mult $t0, $t4
+    mflo $t0
+    lui $t4, {t_hi:#x}
+    addiu $t4, $t4, {sx(t_lo)}
+    addu $t0, $t0, $t4
+    lbu $t4, 3($t0)
+    sll $t4, $t4, 2
+    addu $t4, $t0, $t4
+    lw $t4, 0x78($t4)
+    beqz $t4, th_busy
+    nop
+    lw $t4, 0x10($t4)
+    beqz $t4, th_busy
+    nop
+    lw $t5, 0x494($t4)
+    andi $t5, $t5, 1
+    lw $t6, 0x530($t4)
+    andi $t6, $t6, 0x400
+    or $t5, $t5, $t6
+    sltu $t5, $zero, $t5
+th_busy:
+    lw $t8, 0($t7)
+    sw $t5, 0($t7)
+    addu $t1, $s7, $t1
+    lw $t0, 0xC0($t1)
+    addiu $t4, $zero, -1
+    bne $t0, $t4, th_clear
+    nop
+    beqz $t5, th_clear
+    nop
+    bnez $t8, th_cont
+    nop
+    addiu $t4, $zero, 1
+    sw $t4, 8($t7)
+th_cont:
+    lw $t4, 8($t7)
+    beqz $t4, th_norm
+    nop
+    lw $t3, 0($s4)
+    subu $t6, $t3, $t2
+    bgez $t6, th_dm
+    nop
+    addu $t6, $zero, $zero
+th_dm:
+    sw $t6, 4($s4)
+    lw $t3, 0($s3)
+    subu $t6, $t3, $t9
+    bgez $t6, th_st
+    nop
+    addu $t6, $zero, $zero
+th_st:
+    sw $t6, 4($s3)
+    addiu $t4, $zero, 1
+    sw $t4, 0xB8($t1)
+    lw $t3, 0x20($s7)
+    jr $ra
+    sw $t3, 0($s6)
+th_clear:
+    sw $zero, 8($t7)
+th_norm:
+    sw $t2, 0($s4)
+    jr $ra
+    sw $t9, 0($s3)
+"""
 
 
 def regvis_stub(addr):
@@ -4475,6 +4570,11 @@ def patch_elf(elf: bytes, hitbox=True, unlock=True, rematch=True, samechars=True
         assert off(a + n) <= ELF_OFF + ELF_FILESZ
         assert not any(b[off(a):off(a) + n]), f"region {a:#x} not zero"
     b[off(CAVE):off(CAVE) + len(code)] = code
+    th = opt_asm(throwdmg_stub(), TH_STUB)                         # throw damage (the HUD code calls it, 2026-11-27)
+    assert TH_STUB + len(th) <= TH_END, hex(len(th))
+    assert not any(b[off(TH_STUB):off(TH_STUB) + len(th)]), f"region {TH_STUB:#x} not zero"
+    assert not any(b[off(TH_STATE):off(TH_STATE) + 0x10]), f"throw damage state {TH_STATE:#x} not zero"
+    b[off(TH_STUB):off(TH_STUB) + len(th)] = th
     if display:
         # practice: new HIT COMBO sprites of a side with INPUT on are registered invisible (stub right after the HUD cave code)
         rv_addr = CAVE + ((len(code) + 7) & ~7)
