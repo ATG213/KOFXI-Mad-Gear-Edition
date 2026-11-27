@@ -427,7 +427,9 @@ ATTRACT_PIECES = [
 # (found with a position-coded probe ISO, 2026-11-22: the bar sprite shares the texels of the original logo's orange underline).  Overwriting
 # them made the bar vanish and left a brown/gold fragment of the new logo next to "QUICK".  (y0, y1, x0, x1), end exclusive, a bit generous.
 # Piece C draws the same screen rows with the same logo content, so nothing is lost.
-ATTRACT_KEEP = ((3072, 3080, 112, 232),)
+# 2026-11-27: the blue "SAVING" bar (Saving Shift popup) uses the blue line of the original logo in the same rows, x 8-113 (colour 48,88,208);
+# with x0 = 112 the new logo's red edge showed under SAVING.  The keep rectangle now covers both lines (blue x 8-113, orange x 153-202).
+ATTRACT_KEEP = ((3072, 3080, 0, 232),)
 ATTRACT_CANVAS = (231, 135, 445, 256)      # screen x0, y0, x1, y1 (214 x 121)
 ATTRACT_CENTER_X = 320                     # horizontal screen centre of the 640 px wide frame
 ATTRACT_PATHS = ('DATA/PACK/FIGHT.BCC', 'DATA/PACK/FIGHTA.BCC')
