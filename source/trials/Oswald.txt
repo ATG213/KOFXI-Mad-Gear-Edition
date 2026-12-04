@@ -1,0 +1,139 @@
+L Oswald, Gato, K'
+
+
+Basic Combos
+
+name:  Basic Knockdown Combo
+id: 1
+VS Kyo, standing, mid
+steps: 2B,2A>214C>236C>214B
+
+name: Basic Damage Combo
+id: 2
+VS Kyo, standing, mid
+steps: j.C,5D>3A>214C>236C>214B
+
+name: Basic Super Combo
+id: 3
+VS Kyo, standing, mid
+steps: 2B,2A>3A>2363214A
+
+name:  Midscreen Ace BnB
+id: 4
+VS Kyo, standing, mid
+steps: Max Range 3A>214A>236B>236E
+
+name: Midscreen Crossup Ace
+id: 5
+VS Kyo, standing, mid
+steps: Crossup j.C,2B,2A>214C>236D>236A(miss),3A>delay 214A>236B>236E
+
+name:  Corner Ace BnB
+id: 6
+VS Kyo, standing, corner
+steps: walk back 3A>236B>236A>236B>236E
+
+name: 3A Anti-Air Midscreen
+id: 7
+VS Kyo, jumping up, P1 312x, P2 467x
+steps: 3A>delay 214C>214D
+
+name: 3A Anti-Air Corner
+id: 8
+VS Kyo, jumping up, P1 1018x P2 1180x
+steps: 3A>214D>delay 236A>214B
+
+name: j.E Counter Hit
+id: 9
+VS Kyo, standing, counter on, P1 1282x P2 1504x
+steps: Smalljump E,3A>delay 214B>delay 236A>214B
+
+name:  Midscreen LDM BnB
+id: 10
+VS Kyo, standing, mid
+steps: 2D(1)>6A>214C>236B>236A,[4]646E
+
+name:  Corner LDM BnB
+id: 11
+VS Kyo, corner
+steps: 2B,2A>214C>236B>delay 214C>delay [4]646E
+
+name: Corner Crossup BnB
+id: 12
+vs Kyo, Player 1299x Kyo 1476x
+steps: Crossup j.C,2B,2A>214C>236B>236A(miss),3A>214B>delay 236A>214B
+
+name: Corner Crossup LDM
+id: 13
+vs Kyo, Player 1299x Kyo 1476x
+steps: Crossup j.C,2B,2A>214C>236B>236A(miss),3A>214B delay 214C>236A,[4]646E
+
+
+Shift Combos
+
+name:  Midscreen Stun standing
+id: 14
+VS Kyo, standing, mid
+steps: 2B,2A>3A>A+C,j.D,5C>236C>A+C,j.D,walk 5D>3A>214C>236C>214B
+
+name:  Midscreen Stun crouching
+id: 15
+VS Kyo, crouching, mid
+steps: 2B,2A>3A>B+D,j.D walk 5C(2)>6B(1)>623C(1)>B+D,j.A,walk 5D>3A>214C>236C>214B
+
+name:  Corner Stun BnB
+id: 16
+VS Kyo, corner
+steps: 2A>3A>A+C,j.D,5C>236C>A+C,j.C,5D>3A>214C>236C>214B
+
+name:  Basic Shift Ace
+id: 17
+VS Kyo, start Gato, standing, P1 621x, P2 688x
+steps: Hop j.D,5C>236C>A+C,j.A,3A>delay 214C>236B>236E
+
+name: Restand Stun Combo
+id: 18
+vs Kyo, Player 1299x Kyo 1476x
+steps: Crossup j.C,2B,2A>214C>236B>236A(miss),3A>214B,2363214A>B+D,j.D,5C(2)>6B>236A-6D,2A(miss)>3D>j.214B
+
+name: Gato>Oswald Ace #1
+id: 19
+vs Kyo, start Gato, standing, P1 469x P2 537x
+steps: 2B,2B,236236A(1)>A+C,46(backdash),214A(1)>236B>236A(miss),2D(miss)>214C>236B>236E
+
+name: Gato>Oswald Ace #2
+id: 20
+vs Kyo, start Gato, standing, corner
+steps: 2B,2B,236236A(1)>A+C,backdash 3A>214B>delay 236A>236B>236E
+
+name: Gato>Oswald Ace #3
+id: 21
+vs Kyo, start Gato, standing, corner
+steps: 2B,2B,236236A(1)>A+C,j.E(miss),backdash 3A>delay 214B,3A>236B>236A>236B>236E
+
+name: Oswald>Gato Senga Loop
+id: 22
+vs Kyo, Player 1299x Kyo 1476x
+steps: Crossup j.C,2B,2A>3A>214C>236B>236A(miss),3A>236C>A+C,j.B(miss),214B-B,214B-B,214B-B,214B-B,6B,236236D
+
+name: Oswald>K' Chain Drive
+id: 23
+vs Kyo, Player 1299x Kyo 1476x
+steps: Crossup j.C,2B,2A>214C>236B>236A(miss),3A>214B>delay 214C>B+D,j.D,backdash 2363214E
+
+Advanced Combos
+
+name: Corner Crossup Ace
+id: 24
+vs Kyo, Player 1299x Kyo 1476x
+steps: Crossup j.C,2B,2A>3A>214C>236B>236A(miss),1A>236B(miss)>236A>236B>236E
+
+name: Corner Crossup Double 3A
+id: 25
+vs Kyo, Player 1262x Kyo 1425x
+steps: Crossup j.C,2B,2A>3A>214C>236B>236A(miss),3A>delay 214B,3A>214B>delay 236A>214B
+
+name: Cornered Double 236K
+id: 26
+vs Kyo, Oswald cornered
+steps: 2B,2A>214C>236D>236A(miss),walk back 3A>delay 214A>236B>236A(miss),run 3A>214B>delay 236A>214B

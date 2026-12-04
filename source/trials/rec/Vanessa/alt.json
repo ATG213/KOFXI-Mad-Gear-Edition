@@ -1,0 +1,24 @@
+{
+  "_note": "P / K moves: actions of BOTH button versions (cid:notation -> action ids). Measured in the test emulator 2026-11-27 (spec 20.3). The build adds them to every recorded step with this notation. 41236P: mashing P adds 192 -> 193 between 190 and 191 (6 hits instead of 4), measured live with ATG 2026-11-28; accepted; required only where the file writes `mash P` after the move (\"cid:notation:mash\").",
+  "21:41236P": [
+    189,
+    190,
+    191,
+    192,
+    193
+  ],
+  "21:236236P": [
+    216,
+    217
+  ],
+  "21:214P": [
+    206,
+    218,
+    223,
+    224
+  ],
+  "21:41236P:mash": [
+    192,
+    193
+  ]
+}

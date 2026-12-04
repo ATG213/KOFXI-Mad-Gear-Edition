@@ -144,6 +144,26 @@ def apply_hacks(iso_path, keys, log=print):
     return status
 
 
+def trials_graphics(iso_path, log=print):
+    """Graphics of the combo trials mode (main menu label, gold char select frame, CLEAR hint icons).  They are computed from
+    the menu graphics, so this runs after every other graphic change (end of apply_jobs)."""
+    sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'combo-damage-ps2'))
+    import trials_gfx
+    import trials_label
+    data = load_hacks('JP')
+    t = next(h for h in data['hacks'] if h['key'] == 'trials')['trials_gfx']
+    iso = G.Iso(iso_path)
+    try:
+        lba, size = iso.find(data['elf'])
+        elf = bytes(iso.read(lba, size))
+    finally:
+        iso.f.close()
+    off = lambda v: v - data['elf_base'] + data['elf_off']
+    trials_gfx.patch_ps(iso_path, elf, off, t['frame_tab'], t['cursor_uv'])
+    trials_gfx.patch_icons(iso_path)
+    trials_label.patch_label(iso_path, log)
+
+
 def apply_hack_graphics(iso_path, chosen, log=print):
     """Pixel patches of MENU atlases (SPR00/SPR01.GRC) that belong to hacks: new menu rows need label / value words.
     Patches carry the unpacked bytes they expect (zlib + base64); palettes are not touched, so menu colour changes

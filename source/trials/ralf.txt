@@ -1,0 +1,71 @@
+L Ralf, Elisabeth, Jazu
+
+Basic Combos
+
+name:  Low Hit > Grab
+id: 1
+VS Kyo, standing, mid
+steps: 2B,41236B
+
+name:  Unblock Hit Confirm #1
+id: 2
+VS Kyo, standing, mid
+steps: 2A,2A>623P, superjump j.236C
+
+name:  Unblock Hit Confirm #2
+id: 3
+VS Kyo, standing, mid
+steps: 2C>623P, superjump j.236C
+
+name:  High Damage BnB
+id: 4
+VS Kyo, standing, mid
+steps: j.C,5C>623P, superjump j.236C
+
+name:  5E Counter Hit > Unblock
+id: 5
+VS Kyo, jumping, counter on, mid
+steps: 5E(counter)>623P, superjump j.236C
+
+name:  Ralf Kick Combo vs Crouch
+id: 6
+VS Kyo, crouch, corner
+steps: 63214D(2),2C>[2]8A
+
+name:  Super > OTG Descale
+id: 7
+VS Kyo, stand, mid
+steps: Hop j.C,5C>2363214A, 5E(miss)>[2],8A
+
+name:  Gatling Attack > LDM
+id: 8
+VS Kyo, stand, mid
+steps: j.C,5C>[4]6A(3)>236236E
+
+name:  Super > LDM
+id: 9
+VS Kyo, stand, mid
+steps: 2C>2363214P(1)>236236E
+
+
+Shift Combos
+
+name:  Basic Stun Combo
+id: 10
+VS Kyo, start Jazu, stand, mid
+steps: 5A>5B>3C(2)>B+D,j.D,5C>[4]6C(2)>B+D,j.D,5A>5B>5C>214C
+
+name:  Elisabeth > LDM
+id: 11
+VS Kyo, start Elisabeth, stand, mid
+steps: 5C>2363214A>A+C,j.A(miss),2C(miss),236236E
+
+name:  Elisabeth > double OTG
+id: 12
+VS Kyo, start Elisabeth, stand, mid
+steps: 5C>2363214A>A+C,j.A(miss),delay 623P,63214D,2A(miss)>623P,j.236C
+
+name:  Unblock > Jazu LDM
+id: 13
+VS Kyo, stand, P1 421x, p2 489x
+steps: hop j.C,5C>623P>B+D,632146E

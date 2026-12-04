@@ -224,7 +224,7 @@ zero first, so NORMAL resets to 0) and play normally afterwards. The 3/4/5 stock
   (`ENEMY_TARGETS`): ENEMY (190,64,66,32), QUICK (192,352,64,32), RESET (192,384,64,32). Keep clear of the colon sprite rect (160,384,32,32).
   Until Mad Gear 1.5 only the SPR02 copy was patched, so the options screen showed an empty field.
 
-## Startup display (practice, next version)
+## Startup display (practice, Mad Gear 1.7)
 One extra line under the DMG/STUN block of each side (`toolkit/frameadv_ps2.py`, details and the measured rules in its comments):
 * **Frame advantage** (right of the centre, `+N` blue / `-N` red / `+0` white): after a contact, the first frame each side is no longer busy; code `FA_CODE`
   `0x3A8000`, state `FA_DATA` `0x3A9800`.
@@ -246,3 +246,19 @@ an event starts on the rising edge of "victim in a reaction (`+0x494` bit 0) or 
 (marker `DATA+0xC0` = -1); during the event the start values stay and DMG / STUN = start - current (a blocked normal without chip shows 0, the chip of one
 block string adds up), the HITS line is hidden and the hold timer is armed in normal matches.  A reaction that continues from a combo (knockdown) is no event,
 the combo result stays.  State `TH_STATE` `0x3B1AE0` (+0 busy last frame, +8 event shown, per side +4).
+
+**Fixes of 2026-12-04 (1.7):** the no-combo events (throw, block, single reaction) exist only in practice (game mode 8), and a
+reaction that has not cost anything yet keeps the last result (blocked attacks still show 0). The "+112" stun rule applies only
+while the victim is really dizzy (`+0x4F0` bit `0x40`). LIFE: RECOVERY holds its timer while the victim is in a hit or guard
+reaction (`regen_busy`, `0x3B1A38`, reached from `0x187414`).
+
+## Combo trials mode (Mad Gear 1.7, hack key `trials`)
+Code and tables are documented in the comments of `toolkit/trials_ps2.py` (check engine, display, pause menu, CLEAR flow, demos,
+saved clears, char select). Needs the groups combo and practice.
+* The network libraries (`0x20ED00-0x2FC490`) are cut (`toolkit/netcut_ps2.py`); engine and trial tables live there, the main menu
+  row NETWORK MATCH starts the trials.
+* Graphics, written after all other graphic changes: gold frame and disc in `DATA/PACK/PS.GRC` and button icons in `SPR03.GRC`
+  (`toolkit/trials_gfx.py`), menu label in `SPR00.GRC` (`toolkit/trials_label.py`).
+* Saved clears: the unused network block of the save data (RAM `0x9BEF90`), one bit per character and trial id.
+* GAUGE since 1.7: 0 NORMAL, 1 SKILL, 2 MAX, 3 MAX+SKILL, 4 LEADER MAX (the saved values 3 and 4 swapped their meaning).
+

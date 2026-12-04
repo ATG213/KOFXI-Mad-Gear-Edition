@@ -29,6 +29,10 @@ UK_DIR_DEBUG = 0x3B2E04
 UK_PEND = 0x3B2E08            # forward tech active in this AI frame: +0 direction + 1 (0 = none), +4 input context
 UK_COMMIT = 0x3B2700          # wrapper of `jal 0x1726f0` at UK_COMMIT_SITE (end of the AI frame FUN_0013B910): clears UK_PEND
 UK_COMMIT_SITE = (0x184D84, 0x0C000000 | (0x1726F0 >> 2))
+UK_QRSUP = 0x3B2E10          # frames left in which the AI must not tech after a QUICK RESET (set by the QRC hook; stale 'falling near the floor' state)
+UK_QRSUP_FRAMES = 30          # was 6: a QUICK RESET on the dummy's 2nd bounce still teched (ATG ISO 59, Oswald 14 playback)
+UK_QRX = 0x3B2E20             # QRC entry hook (stops the COMMAND playbacks, sets UK_QRSUP); 0x60 bytes
+UK_LDM = 0x3B2E80             # LDM leader check (0x165678): GAUGE >= 3 skips it; 0x40 bytes
 UK_FILTER = 0x3B2780          # entry filter of the AI input function FUN_0016A220 (its first two instructions moved here)
 UK_FILTER_SITE = (0x16A220, 0x27BDFFB0, 0x16A224, 0xFFBF0040)
 UK_SAVE_OFF = 0x294FF         # free byte after the OPTIONS DISPLAY byte (+0x294FE) at the end of the save buffer
@@ -48,7 +52,7 @@ def sx(v):
     return v - 0x10000 if v & 0x8000 else v
 
 
-def ukemi_source(ga_mode, ga_rng):
+def ukemi_source(ga_mode, ga_rng, qrsup=False):
     u_hi, u_lo = hi_lo(UK_ADDR)
     g_hi, g_lo = hi_lo(GUARD_ADDR)
     a_hi, a_lo = hi_lo(ACTION_ADDR)
@@ -65,6 +69,16 @@ def ukemi_source(ga_mode, ga_rng):
     nop
     daddu $a1, $t3, $zero
 uk_nodbg:""" if DEBUG_DIR else ""
+    q_hi, q_lo = hi_lo(UK_QRSUP)
+    QRSUP = f"""
+    lui $t0, {q_hi:#x}
+    lbu $t1, {sx(q_lo)}($t0)
+    beqz $t1, uk_nosup
+    addiu $t2, $t1, -1
+    sb $t2, {sx(q_lo)}($t0)
+    b uk_ret
+    nop
+uk_nosup:""" if qrsup else ""
     return f"""
     addiu $sp, $sp, -0x40
     sd $ra, 0x30($sp)
@@ -84,7 +98,7 @@ uk_nodbg:""" if DEBUG_DIR else ""
     nop
     addiu $t1, $zero, 1
     sb $t1, {sx(u_lo)}($t0)
-uk_mdone:
+uk_mdone:{QRSUP}
     lui $t0, {u_hi:#x}
     lbu $s2, {sx(u_lo)}($t0)
     sltiu $t1, $s2, 4

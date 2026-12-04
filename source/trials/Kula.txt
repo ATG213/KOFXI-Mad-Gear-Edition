@@ -1,0 +1,91 @@
+L Kula, Ryo, Gato
+
+
+Basic Combos
+
+name:  Light Hit BnB
+id: 1
+VS Kyo, standing, mid
+steps: 2B,2B,5B>623C
+
+name:  Light Hit BnB (Crouch)
+id: 2
+VS Kyo, crouching, mid
+steps: 2B,2B,5B>3B
+
+name:  Hard Hit BnB
+id: 3
+VS Kyo, standing, mid
+steps: hop j.C,5C(2)>214B-6D,623C
+
+name:  Corner BnB
+id: 4
+VS Kyo, standing, corner
+steps: hop j.C,5C(2)>236A,214B-delay 6B,623C
+
+name:  Corner BnB > Freeze Edge
+id: 5
+VS Kyo, standing, corner
+steps: hop j.C,5C(2)>236A,214B-6B,236236A
+
+name:  Corner C-Breath BnB
+id: 6
+VS Kyo, standing, P1 1291x, P2 1504x
+steps: 236C, hyperhop j.D,5C(2)>6A>236A,214B-delay 6B,623C
+
+name: Freeze Edge from Low Hit
+id: 7
+VS Kyo, standing, mid
+steps: 2B,2B,5B,623C(1)>236236A
+
+name: EX Edge from Low Hit
+id: 8
+VS Kyo, standing, mid
+steps: 2B,2B,236236E
+
+name: EX Edge BnB
+id: 9
+VS Kyo, standing, mid
+steps: hop j.C,5C(2)>214B>delay-6D,236236E
+
+name: Anti-Saving EX Edge
+id: 10
+VS Kyo, standing, s-shift on, mid
+steps: 5C(c)>236236E
+
+name: LDM BnB
+id: 11
+VS Kyo, standing, mid
+steps: hop j.C,5C(2)>214B-6D,5A,delay 214214E
+
+name: Corner LDM BnB
+id: 12
+VS Kyo, standing, corner
+steps: hop j.C,5C(2)>236A,214B-6B,2D>214214E
+
+Shift Combos
+
+name: Midscreen Stun Combo
+id: 13
+VS Kyo, standing, p1 348x, p2 415x
+steps: hop j.C,5C(1)>6A>B+D,j.D,5C>236C>B+D,j.D,5C(1)>6A>214B-6D,j.D
+
+name: Corner Stun Combo
+id: 14
+VS Kyo, standing, corner
+steps: hop j.C,5C(2)>B+D,j.D,5C>236C>B+D,j.D,5C(1)>6A>236A,214B-6B,j.D
+
+name: Back-hit 1-Shift Stun
+id: 15
+VS Kyo, start Gato, standing, P1 396x P2 527x
+steps: Crossup j.B,5C>236C>B+D,j.D,5C(2)>214B-6B,214D,delay 214B,214B-6B,2C
+
+name: Ryo 646C > Kula Juggle
+id: 16
+VS Kyo, start Ryo, standing, corner
+steps: j.D,5C>646C>A+C,j.C(miss),backdash 214D, delay 214B,214B-delay 6B,623C
+
+
+
+
+incoming 1492

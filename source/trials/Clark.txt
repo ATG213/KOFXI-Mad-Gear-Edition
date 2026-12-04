@@ -1,0 +1,54 @@
+L Clark, Maxima, Gato
+
+Basic Combos
+
+name: 2A > Throw/Super/LDM
+id: 1
+vs Kyo, standing, mid
+steps:2A,2A,41236K>236P
+
+name: 2B > Throw/Super/LDM
+id: 2
+vs Kyo, standing, mid
+steps:2B,41236K>236P
+
+name: j.A Combo > Throw/Super/LDM
+id: 3
+vs Kyo, standing, mid
+steps:j.A,5B,5C(1)>41236K>236P
+
+name: simple super combo
+id: 4
+vs Kyo, standing, mid
+steps: 5C>6B>41236C>6321463214P
+
+name: anti-hop counter hit
+id: 5
+vs Kyo, fjump1, counter on, P1 586x, P2 654x
+steps: 5C(counter)>623A>236P
+
+name: anti-air > Super
+id: 6
+vs Kyo, jump, mid
+steps: 41236C>41236K
+
+name: 2B>Super>LDM
+id: 7
+vs Kyo, standing, mid
+steps: 2B,214214B(1)>6321463214E
+
+Shift Combos
+name: stun combo (standing)
+id: 8
+vs Kyo, standing, mid
+steps: j.A,5B,5C(2)>A+C,j.D,5D>6A>236P>236P(2)>A+C,j.C,5C(2)
+
+name: Shift > LDM
+id: 9
+vs Kyo, start Gato, standing, mid
+steps: hop j.D,5C>236C>B+D,6321463214E
+
+Name: 214214K > Shift
+id: 10
+vs Kyo, standing, mid
+steps: hop j.A,5B,5C(1)>214214B(5)>B+D,j.D,5C>623E-623E-623E

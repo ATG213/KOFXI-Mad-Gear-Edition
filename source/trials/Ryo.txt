@@ -1,0 +1,71 @@
+L Ryo, Kula, Gato
+
+Basic Combos
+
+name:  Low Hit BnB, standing
+id: 1
+VS Kyo, standing, mid
+steps: 2B>2C>214D
+
+name:  Low Hit BnB, crouching
+id: 2
+VS Kyo, crouching, mid
+steps: 2B,5A,5A>214B
+
+name:  Damage BnB
+id: 3
+VS Kyo, standing, corner
+steps: j.D,5C>646A
+
+name:  Simple Super Combo
+id: 4
+VS Kyo, standing, mid
+steps: 2B>2C>2363214C
+
+name:  214P Super Cancel
+id: 5
+VS Kyo, standing, mid
+steps: 214A>2363214C
+
+name:  Low Hit > LDM
+id: 6
+VS Kyo, standing, mid
+steps: 2B>2C>236236E
+
+name:  Light Hit > LDM
+id: 7
+VS Kyo, crouching, mid
+steps: Hop Crossup j.D,5A,5A>623C(1)>236236E
+
+
+Shift Combos
+
+name: Midscreen Stun
+id: 8
+VS Kyo, standing, P1 491x, P2 559x
+steps: 2B>2C>6A>B+D,j.D,5C>236C>B+D,j.D,5C>236A
+
+name: Corner Stun
+id: 9
+VS Kyo, standing, corner
+steps: 2B>2C>6A>A+C,j.D,5C(1)>6A>A+C,j.D,5C>236A,623A
+
+name: Ray Spin > Ryo LDM
+id: 10
+VS Kyo, start Kula, standing, mid
+steps: hop j.C,5C(2)>214B-6D>A+C,23236E
+
+name: LDM > 632146B
+id: 11
+VS Kyo, standing, corner
+steps: j.D,2C>236236E, dash 632146B,5D(f)>A+C,j.D,5C(2)>6A>236A,214B-6B,236236A
+
+name: Ray Spin > Ryo Juggle
+id: 12
+VS Kyo, start Kula, standing, corner
+steps: hop j.C,5C(2)>214B-6D>A+C,j.E(miss),delay 214A(2),236A,623A
+
+name: Zerokiba > Ryo Juggle
+id: 13
+VS Kyo, start Gato, standing, corner
+steps: hop j.D,5D(1)>214B-B,236236A(1)>B+D,j.E(miss),214A,214A,236A,623A

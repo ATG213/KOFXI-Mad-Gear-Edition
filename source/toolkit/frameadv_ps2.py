@@ -261,19 +261,21 @@ fa_ret0:
 #   the same box layout), or on the throw box (slot 4, +0x39E bit 0x10) that throws and command grabs have on the frame they
 #   connect (normal throw 1, Kyo LDM 1 on F28 of the freeze).  test1 also had a fallback "opponent reaction rises -> counter - 1";
 #   removed, it produced the 0 values together with the press bug.
+# * the throw box on counter 1 counts only if the throw follows on the next frame (attacker action changes or +0x494 bit 24):
+#   4 / 6 + C / D show it for one frame as a throw check although nothing is thrown (Ash showed 1F, ATG 2026-12-04).
 # * a move that ends without an active frame keeps counting while the side has a projectile object (Oswald 623P cards hit after
 #   he recovered; ATG 2026-11-27), until its box appears, a new move starts, the side is hit or PROJ_WAIT frames pass.
 # * nothing is measured while the side itself is in a reaction (hit, thrown).
 SU_CODE = 0x3B2800            # zero run 0x3B27AC..0x3B2E00 (UKEMI data starts at 0x3B2E00)
-SU_DATA = 0x3B2D00
+SU_DATA = 0x3ACE00
 SU_STRIDE = 0x30
 SU_DATA_SIZE = 2 * SU_STRIDE
-SU_END = 0x3B2D00             # code limit
+SU_END = 0x3B2E00             # code limit (SU_DATA moved to 0x3ACE00 when the code outgrew it, 2026-12-04)
 PAD_EDGE = 0x9BEA24           # + port * 0xC: pressed edge; the code reads the HELD word at -4 (0x8000 Square .. 0x0100 L2: all
                               # buttons = 0xFF00) and builds its own one-frame edge with U_HELD
 PROJ_LIST = 0x100             # team + 0x100: projectile objects (8 slots used)
 PROJ_SLOTS = 8
-U_ON, U_CNT, U_SEEN, U_VAL, U_VALID, U_P490, U_PACT, U_PRESS, U_HELD, U_PPREV, U_ANYP = range(0, 0x2C, 4)
+U_ON, U_CNT, U_SEEN, U_VAL, U_VALID, U_P490, U_PACT, U_PRESS, U_HELD, U_PPREV, U_ANYP, U_THR = range(0, 0x30, 4)
 PROJ_WAIT = 300               # a move that ends before its active frame keeps counting while one of its projectile objects exists
                               # (Oswald 623P: he recovers before the cards hit, wiki 58/63), up to PROJ_WAIT frames
 
@@ -373,6 +375,7 @@ su_new{side}:
     sw $zero, {sd + U_CNT}($t8)
     sw $zero, {sd + U_SEEN}($t8)
     sw $zero, {sd + U_PRESS}($t8)
+    sw $zero, {sd + U_THR}($t8)
 su_nonew{side}:
     lw $t5, {sd + U_ON}($t8)
     beqz $t5, su_end{side}
@@ -396,11 +399,43 @@ su_nocnt{side}:
     lw $t6, {sd + U_SEEN}($t8)
     bnez $t6, su_chk{side}
     nop
+    lw $t6, {sd + U_THR}($t8)
+    beqz $t6, su_nothr{side}
+    nop
+    sw $zero, {sd + U_THR}($t8)
+    srl $t6, $t3, 24
+    andi $t6, $t6, 1
+    bnez $t6, su_thit{side}
+    nop
+    lw $t6, {sd + U_PACT}($t8)
+    nop
+    beq $t6, $t2, su_nothr{side}
+    nop
+su_thit{side}:
+    addiu $t7, $zero, 1
+    sw $t7, {sd + U_VAL}($t8)
+    sw $t7, {sd + U_VALID}($t8)
+    sw $t7, {sd + U_SEEN}($t8)
+    sw $zero, {sd + U_PRESS}($t8)
+    b su_chk{side}
+    nop
+su_nothr{side}:
     daddu $a2, {c}, $zero
     bal su_box
     nop
-    bnez $v0, su_lat{side}
+    beqz $v0, su_nobox{side}
     nop
+    sltiu $t6, $v0, 2
+    bnez $t6, su_lat{side}
+    nop
+    lw $t6, {sd + U_CNT}($t8)
+    addiu $t7, $zero, 1
+    bne $t6, $t7, su_lat{side}
+    nop
+    sw $t7, {sd + U_THR}($t8)
+    b su_chk{side}
+    nop
+su_nobox{side}:
     lw $t6, {sd + U_PPREV}($t8)
     sltu $t6, $t6, $a3
     beqz $t6, su_chk{side}
@@ -456,13 +491,16 @@ su_bn{k}:
     # slot 4 = throw box (normal throw id 2 on throw F1, Kyo LDM id 5 on F28 of the freeze; only present when the grab connects)
     s.append("""
     andi $t7, $t4, 0x10
-    bnez $t7, su_byes
+    bnez $t7, su_bthr
     nop
     jr $ra
     addu $v0, $zero, $zero
 su_byes:
     jr $ra
     addiu $v0, $zero, 1
+su_bthr:
+    jr $ra
+    addiu $v0, $zero, 2
 """)
     return "".join(s)
 

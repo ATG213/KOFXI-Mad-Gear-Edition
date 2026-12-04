@@ -11,7 +11,8 @@ program ROM `ax3201p01.fmem1`. Requirements: Python 3 (the GUI needs `tkinter`, 
 
 | Folder | Contents |
 |---|---|
-| `toolkit/` | PS2: KOF XI PS2 Toolkit (GUI `gfx_app.py`, command line `gfx_convert.py`, character palettes `gfx_palettes.py` / `gfx_palette_tab.py`), the hack byte tables `gfx_hacks.json` / `gfx_hacks_us.json`, and the generators `make_combo_dmg_ps2.py` (builds all PS2 hacks, despite its name; parts in `hitbox_ps2.py`, `frameadv_ps2.py`, `ukemi_ps2.py`) and `export_hack_patches.py` |
+| `toolkit/` | PS2: KOF XI PS2 Toolkit (GUI `gfx_app.py`, command line `gfx_convert.py`, character palettes `gfx_palettes.py` / `gfx_palette_tab.py`), the hack byte tables `gfx_hacks.json` / `gfx_hacks_us.json`, and the generators `make_combo_dmg_ps2.py` (builds all PS2 hacks, despite its name; parts in `hitbox_ps2.py`, `frameadv_ps2.py`, `ukemi_ps2.py`; combo trials: `trials_ps2.py`, `trials_parse.py`, `trials_gfx.py`, `trials_label.py`, `netcut_ps2.py`) and `export_hack_patches.py` |
+| `trials/` | PS2: the combo trials as text files (one per character, format described in `toolkit/trials_parse.py`) and their recorded data (`trials/rec/`), built into the game by `export_hack_patches.py` |
 | `patcher/` | PS2: self-patcher GUI (`madgear_patcher.py`), delta tools (`isodiff.py`, `make_patcher.py`), PPF writer (`make_ppf.py`) |
 | `arcade/hacks/` | Atomiswave: the hack scripts, `build_arcade_rom.py` (original ROM in, Mad Gear ROM out), cipher and checksum tools |
 | `arcade/patcher/` | Atomiswave: self-patcher GUI (`aw_patcher.py`) and its delta builder |

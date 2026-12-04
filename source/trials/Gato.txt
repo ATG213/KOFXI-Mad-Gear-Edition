@@ -1,0 +1,122 @@
+L Gato, Kula, Ryo
+
+
+Basic Combos
+
+name:  Light Hit BnB
+id: 1
+VS Kyo, standing, mid
+steps: 2B,2A>236A-66A
+
+name:  Hard Hit BnB
+id: 2
+VS Kyo, standing, mid
+steps: Hop j.D,5C>236C-66C
+
+name:  Low Hit Confirm > Zerokiba
+id: 3
+VS Kyo, standing, mid
+steps: 2B,2B,236236A
+
+name:  Hard Hit > Zerokiba
+id: 4
+VS Kyo, standing, mid
+steps: 2B,5C(c),236236A
+
+name:  Launch > Zerokiba
+id: 5
+VS Kyo, standing, mid
+steps: 5D(1)>214B-B,236236A
+
+name: 5D > Zerokiba vs Crouch
+id: 6
+VS Kyo, crouching, mid
+steps: hop j.D,5D(1),5A,2A,236236A
+
+name: Basic Tenryu Combo
+id: 7
+VS Kyo, standing, mid
+steps: j.D,5C>623E-623E-623E
+
+name: 5D > Tenryu
+id: 8
+VS Kyo, standing, mid
+steps: Crossup j.B,5D(2),5A>623E-623E-623E
+
+name: Hop B > Tenryu
+id: 9
+VS Kyo, crouching, mid
+steps: hop j.B,5A,5A>623E-623E-623E
+
+name:  Overhead>Tenryu
+id: 10
+VS Kyo, crouching, mid
+steps: 6A,623E-623E-623E
+
+name:  Zerokiba > Tenryu
+id: 11
+VS Kyo, standing, mid
+steps: 2B,2B,236236A(1)>623E-623E-623E
+
+name:  air-to-air > Tatsukiba > Tenryu
+id: 12
+VS Kyo, jumping, mid
+steps: j.D,delay 236236B(1)>623E-623E-623E
+
+name:  Corner 214K-A > Tenryu
+id: 13
+VS Kyo, standing, counter on, p1 1383x, p2 1504x
+steps: 214B(miss)-A(counter),j.D,delay 236236B(1)>623E-623E-623E
+
+name:  Corner Launch > Tenryu
+id: 14
+VS Kyo, standing, corner
+steps: 5D(1)>214D-B,6B,236236D(1)>623E-623E-623E
+
+name:  Tenryu Guard Crush > Zerokiba
+id: 15
+VS Kyo, standing, guarding, mid
+steps: 623E-623E-623E(guard crush), 236236C
+
+name:  Tenryu Guard Crush > Tenryu
+id: 16
+VS Kyo, standing, guarding, mid
+steps: 623E-623E-623E(guard crush), 623E-623E-623E
+
+name:  214K-A Counter > Senga Loop
+id: 17
+VS Kyo, standing, counter on, p1 1383x, p2 1504x
+steps: 214B(miss)-delay A(counter),delay 214B-B,214B-B,214B-B,214B-B,214B-B>2C>236A(miss),236236B
+
+Shift Combos
+
+name: Midscreen Stun Combo
+id: 18
+VS Kyo, standing, mid
+steps: hop j.B,5C>236C>B+D,j.D,5C>6A>B+D,j.D,5C>236C-66C
+
+name: corner Stun Combo
+id: 19
+VS Kyo, standing, corner
+steps: 5C>236C>B+D,j.D,5C>6A>B+D,j.D,5D(1)>214D-B,5E>214B(miss)-B(miss)
+
+name: corner Guard Crush Shift
+id: 20
+VS Kyo, standing, guarding, corner
+steps: 623E-623E-623E(Guard Crush),5C>A+C,j.D,5C(2)>6A>236A,214B-delay 6B,623C
+
+name: Kula Ray Spin > Senga Loop
+id: 21
+VS Kyo, start Kula, standing, corner
+steps: hop j.C,5C(2)>214B-6D>A+C,j.B(miss),214B-B,214B-B,214B-B,214B-B,214B-B,6B,236236D(1)>623E-623E-623E
+
+name: Ryo 646C > Senga Loop
+id: 22
+VS Kyo, start Ryo, standing, corner
+steps: j.D,5C>646C>>B+D,j.B(miss),214B-B,214B-B,214B-B,214B-B,2C>236A(miss),236236B(1)>623E-623E-623E
+
+
+
+
+
+midscreen launch stun: https://youtu.be/wA55TMz2g2Q?t=2077

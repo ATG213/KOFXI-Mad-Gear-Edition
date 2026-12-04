@@ -1,0 +1,71 @@
+L Kim, Maxima, Kula
+
+Basic Combos
+
+name: light hit BnB
+id: 1
+vs Kyo, standing, mid
+steps:2B,2B,2A>214P-9K-2K
+
+name: Double Super Combo
+id: 2
+VS Kyo, standing, mid
+steps: 2B,2B,2A>236236B, hyperhop j.C,66A(miss)-A>j.21416K
+
+name: corner super knockdown
+id: 3
+vs Kyo, standing, corner
+steps:j.D,5C>236236B,delay 2C>[4]6B(miss)-2B
+
+name: low hit into LDM
+id: 4
+vs Kyo, standing, mid
+steps: 2B,2B,2A>21416E
+
+name: Super into LDM
+id: 5
+VS Kyo, standing, mid
+steps: 2B,2B,2A>236236B, hyperhop j.C,66A(miss)-A>j.21416E
+
+name: Anti-Saving LDM
+id: 6
+vs Kyo, standing, mid
+steps: 2D>21416E
+
+name: Hienzan > LDM
+id: 7
+vs Kyo, standing, mid
+steps: 2[8]D,21416E
+
+name: Guard Cancel > LDM
+id: 8
+vs Kyo, standing, s-kick, corner
+steps: GCE,21416E
+
+
+Shift Combos
+
+name: midscreen stun
+id: 9
+vs Kyo, standing, mid
+steps: crossup j.D,2B,2B,2A>214P>214P>B+D,j.D,5C(1)>6A>B+D,j.D,5C>214P-9K-2K
+
+name: corner stun
+id: 10
+vs Kyo, start maxima, standing, corner
+steps: 5D>6A>236C>236C(2)>A+C,j.D,2A,5C(2),[4]6D-2D,22D
+
+name: 21416K restand stun
+id: 11
+vs Kyo, standing, mid
+steps: 2B,2B,2A>236236B,hyperhop delay j.C,66A(miss)-A>j.21416K(8)>B+D,j.D,5C(1)>6A>B+D,j.D,2A,5C,[4]6D-2D,22D
+
+name: Launch > stun
+id: 12
+vs Kyo, standing, corner
+steps:hop j.D,2B,2A>214P>214P>B+D,j.D,5C(1)>6A>B+D,j.D,5C>236236B,delay 2A(miss)>[2]8D-2D,22D
+
+name: Kula Launch > LDM
+id: 13
+vs Kyo, start kula, standing, 1P 1316x, 2P 1504x
+steps:236C,hyperhop j.D,5C(2)>6A>236A,214B-delay 6B,623C(1)>B+D,j.C,66A(miss)-A>21416E

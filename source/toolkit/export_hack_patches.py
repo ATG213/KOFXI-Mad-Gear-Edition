@@ -60,6 +60,7 @@ HACKS = [
     ('practice', 'Better practice mode', 'Practice menu: Display DMG/STUN/frame advantage, Display Inputs, UKEMI row (back / forward / random), '
                                          'list position & item rework, COUNTER option fix, faster life recovery, quick reset, gauge MAX+SKILL, '
                                          'guard ALL / random guard, 2P can use the menu, Triangle on COMMAND edits the other side, '
+                                         'startup frames, COMMAND records / plays tags and quick shifts, '
                                          'new key binds COMMAND ENEMY & QUICK RESET'),
     ('skiplogos', 'Skip intro logos', 'Skips the start-up logos except the SNK Playmore logo (LOGO04).'),
     ('version', 'Version display', 'Shows "V%s" (the Mad Gear version of this build) in red at the bottom right of the main menu.' % M.MG_VERSION),
@@ -91,6 +92,21 @@ def runs(a, b, gap=4):
         out.append((i, last + 1))
         i = last + 1
     return out
+
+
+def trials_entry(full, off):
+    """The trials mode: ELF changes on top of all builder hacks; its three graphics are written by gfx_hacks.trials_graphics."""
+    import trials_ps2 as TR
+    elf = bytearray(full)
+    TR.patch_trials_elf(elf, off, TR.load_all())
+    patches = [{'addr': s - M.ELF_OFF + M.ELF_BASE, 'orig': full[s:e].hex(), 'new': bytes(elf[s:e]).hex()}
+               for s, e in runs(full, elf)]
+    print('%-10s %2d patch runs, %5d bytes' % ('trials', len(patches), sum(len(p['new']) // 2 for p in patches)))
+    return {'key': 'trials', 'label': 'Combo trials mode',
+            'desc': 'Main menu COMBO TRIALS (replaces NETWORK MATCH, the network code is removed): recorded combo trials '
+                    'with demo playback, saved clears and gold portraits.',
+            'requires': ['combo', 'practice'], 'patches': patches,
+            'trials_gfx': {'frame_tab': TR.FRAME_TAB, 'cursor_uv': TR.CURSOR_UV}}
 
 
 def main():
@@ -146,6 +162,7 @@ def main():
         result['hacks'].append({'key': key, 'label': label, 'desc': desc, 'patches': patches})
         print('%-10s %2d patch runs (static)' % (key, len(patches)))
     assert bytes(rebuilt) == full, 'union of exported patches differs from patch_elf(all hacks)'
+    result['hacks'].append(trials_entry(full, off))
     if os.path.isfile(out):                  # hacks that patch disc files (not the ELF) are not generated here: keep them
         with open(out, encoding='utf-8') as f:
             result['hacks'] += [h for h in json.load(f)['hacks'] if h.get('files')]

@@ -1,0 +1,110 @@
+L Vanessa, Oswald, Kula
+
+
+Basic Combos
+
+name:  Low Hit BnB
+id: 1
+VS Kyo, standing, mid
+steps: 2B,2A>6A(1)>41236P>mash P
+
+name:  BnB (hit confirm)
+id: 2
+VS Kyo, standing, mid
+steps: 2B,2B>6A(1)>214P,41236P>mash P
+
+name: Damage BnB
+id: 3
+VS Kyo, standing, mid
+steps: j.C,5C(2)>[4]6A,hyperhop j.D,214B-6C
+
+name: Basic Super Combo
+id: 4
+VS Kyo, standing, P1 720x p2 928x
+steps: Crossup j.C,5C(2)>[4]6A,236B,236236P
+
+name:  Dream Cancel BnB
+id: 5
+VS Kyo, standing, mid
+steps: j.C,5C(2)>[4]6A,236B,236236P(2)>236236C+E
+
+name:  Corner BnB
+id: 6
+VS Kyo, standing, corner
+steps: j.C,5C(2)>[4]6A,2A(miss),2C>214B-6C
+
+name:  Puncher Straight Super Link
+id: 7
+VS Kyo, standing, corner
+steps: j.C,5C(2)>[4]6A,5B(miss),5A>214B-6C,236236P
+
+
+Shift Combos
+
+name: Stun BnB
+id: 8
+VS Kyo, standing, mid
+steps: 2B,2B>6A>623A(1)>A+C,j.D,5D>214C>A+C,j.D,5C(2),[4]6A,hyperhop j.D,214B-6C
+
+name: Midscreen Ace
+id: 9
+VS Kyo, standing, P1 376x, P2 668x
+steps: 5C(2)>41236P(3)>A+C,5D>214C>236D>236A(miss),3A>delay 214A>236B>236E
+
+name: Anti-Saving Ace #1
+id: 10
+VS Kyo, standing, P1 251x P2 558x
+steps: j.C,5C(2)>[4]6A A+C,5A(f)(miss),3A>214A>236B>236E
+
+name: Anti-Saving Ace #2 (back)
+id: 11
+VS Kyo, standing, mid
+steps: 5C(2)>236236P(2)>A+C,3A>delay 214C>236B>236E
+
+name: Anti-Saving Ace #3 (front)
+id: 12
+VS Kyo, standing, P1 394x P2 462x
+steps: 5C(2)>236236P(2)>A+C,j.E(miss),3A>delay 214C>236B>236E
+
+name: Back Hit Kula Combo
+id: 13
+VS Kyo, standing, P1 340x P2 407x
+steps: 5C(2)>41236P(3)>B+D,5C(2)>214B-6B,214D,delay 214B,214B-6B,623C
+
+
+Advanced Combos
+
+name: Corner LDM BnB
+id: 14
+VS Kyo, standing, corner
+steps: j.C,5C(2)>[4]6A,2A(miss),2C>236236E,214B-6C>214D-5C>236B,delay 2C>214B-6C>214D-6C>623C,623C,623C,623C,623C,2A(miss),2C>214B-6C
+
+name: Midscreen LDM into Super
+id: 15
+VS Kyo, standing, p1 602x p2 669x
+steps: 2B,2B>236A(1)>236E,5C(f)>[4]6A,hyperhop delay j.D,214B-6C>236D-6C>214B-6C>623C,623C,623C,623C,623C,2A(miss),2C>214B-6C,236236P
+
+name: Cornered LDM BnB
+id: 16
+VS Kyo, standing, Vanessa cornered
+steps: 5C(2)>236A(1)>236E,5C(f)>[4]6A>236B,delay 2A>214D-6C>236B,236236P
+
+name: Guard Crush LDM
+id: 17
+VS Kyo, crouching, guarding, mid
+steps: 2B,2B>236A(1)>236E,4123[6]P(1)-6B-6C(guard crush)>236B,5C(2)>[4]6A,2A(miss)2C>214B-6C>623C,623C,623C,623C,623C,2A(miss),2C>214B-6C
+
+name: Corner LDM into Ace
+id: 18
+VS Kyo, standing, corner
+steps: j.C,5C(2)>[4]6A,2A(miss),2C>236236E,214B-6C>214D-5C>236B,delay 2C>214B-6C>214D-6C>623C,623C,623C,623C,623C,236236P(2)>A+C,j.C,3A>236B>236A>236B>236E
+
+name: Anti-Saving LDM into Ace
+id: 19
+VS Kyo, standing, corner
+steps: 214P-6C>236B,2C>236236E,214B-6C>214D-5C>236B,delay 2C>214B-6C>214D-6C>623C,623C,623C,623C,623C>A+C,backdash,3A>236B>236A>236B>236E
+
+name: Crow Bites into LDM
+id: 20
+VS Kyo, start Kula, standing, corner
+steps: j.D,5C(1)>6A>236A,214B-6B,623A>B+D,236236E,214B-6C>214D-6C>236B,delay 2C>214B-6C>214D-6C>623C,623C,623C,623C,623C,2A(miss),2C>214B-6C

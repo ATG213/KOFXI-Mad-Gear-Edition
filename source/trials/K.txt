@@ -1,0 +1,140 @@
+L K, Kula, Gato
+
+
+Basic Combos
+
+name:  Low Hit BnB
+id: 1
+VS Kyo, standing, mid
+steps: 2B,2A>3D>j.214D
+
+name:  Knockdown BnB
+id: 2
+VS Kyo, standing, mid
+steps: j.C>5C(2)>6B>623C-6B
+
+name:  Super BnB
+id: 3
+VS Kyo, standing, mid
+steps: j.C>5C(2)>6B>214K(miss)>214K,236236B
+
+name:  Low Hit > Heat Drive
+id: 4
+VS Kyo, standing, mid
+steps: 2B>2A>236236A
+
+name: Crossup > Heat Drive
+id: 5
+VS Kyo, standing, mid
+steps: Crossup j.C,5C(2)>6B>236C-delay 214D,236236A
+
+name:  Corner BnB
+id: 6
+VS Kyo, standing, corner
+steps: 2B>2A>236A-6D,2A(miss)>3D>delay j.214B,j.214B
+
+name: Corner Instant Overhead
+id: 7
+vs Kyo, crouching, corner
+steps: hop early j.C,623A(1)>6236A
+
+name:  Anti-Saving LDM
+id: 8
+VS Kyo, standing, mid
+steps: 2D>2363214E
+
+name:  Corner LDM BNB
+id: 9
+VS Kyo, standing, corner
+steps: j.D>5C(2)>6B>236A-6D,6B>delay 2363214E
+
+name:  Corner LDM High Damage
+id: 10
+VS Kyo, standing, corner
+steps: j.D,2C>6B>236A-6D,5C(f),2363214E
+
+name: Air Minutes > LDM
+id: 11
+VS Kyo, standing, mid
+steps: 2B,2A>3D>j.214D,delay 2363214E
+
+name: J.E Counter LDM
+id: 12
+VS Kyo, jumping, counter on, mid
+steps: hop j.E,superjump D,2363214E
+
+name: Heat Drive > LDM
+id: 13
+VS Kyo, standing, mid
+steps: 5C>6B>236236A,41236,41236 delay E
+
+name: midscreen Double LDM
+id: 14
+VS Kyo, standing, p1 339x, p2 406x
+steps: 2D>2363214E,214E(miss)>63214E
+
+name:  Corner Double LDM
+id: 15
+VS Kyo, standing, corner
+steps: j.D,2C>6B>236A-6D,5C(f),2363214E,236321[4],E, j.214B,j.214B,j.214B
+
+
+Shift Combos
+
+name:  Stun BnB
+id: 16
+VS Kyo, standing, mid
+steps: 5C(2)>6B>623C(1)>B+D,j.D,5C>236C>B+D,j.D,walk 5C(2)>6B>214K(miss)>214K,623A
+
+name: Zerokiba > Heat Drive
+id: 17
+vs Kyo, start Gato, standing, mid
+steps: j.D,5C,236236A(1)>B+D,j.E(miss),delay 236236A
+
+name: Zerokiba > LDM
+id: 18
+vs Kyo, start Gato, standing, mid
+steps: 2B,2B,236236A(1)>B+D,j.D, 236E(miss)3214E
+
+name: Corner Zerokiba Launch > LDM
+id: 19
+vs Kyo, start Gato, standing, corner
+steps: 2B,5C,236236A(1)>B+D,j.E(miss),236A-6D,hyperhop back j.D,hop back j.214B,236321[4]E
+
+name: Cornered Zerokiba > K Chain Drive
+id: 20
+VS Kyo, start Gato, standing, Gato cornered
+steps: 5D(2),2B,236236A(1)>B+D,jump back j.C>j.214D,2363214E
+
+name: Ray Spin > Heat Drive
+id: 21
+vs Kyo, start Kula, standing, P1 544x, P2 612x
+steps: 5C(2)>214B-6D>A+C,j.E(miss),2A(miss)>3D, 236236A
+
+name: Midscreen Ray Spin > LDM
+id: 22
+vs Kyo, start Kula, standing, P1 544x, P2 612x
+steps: 5C(2)>214B-6D>A+C,j.E(miss),236A(miss)-6D, superjump D,2363214E
+
+name: Corner Ray Spin > LDM
+id: 23
+vs Kyo, start Kula, standing, corner
+steps: 5C(2)>214B-6D>A+C,j.E(miss),2A(miss)3D,5A, 236321[4]E
+
+
+Advanced Combos
+
+name: Crow Bites > LDM
+id: 24
+VS Kyo, standing, 1P cornered
+steps: 5C(2)>6B>214K(miss)>214K,623A(1)>delay 2363214E
+
+name: "The Impossible Combo"
+id: 25
+vs Kyo, start Kula, standing, corner
+steps: 5C(2)>236A,214B>delay -6B,623C(1)>A+C,j.D,backdash 2363214E
+
+name: "5-Sha-La"
+id: 26
+vs Kyo, standing, corner
+steps: j.D>5C(2)>6B>236A>delay-6D, hop j.D>delay j.214D,j.214B,j.214B,j.214B,j.214B

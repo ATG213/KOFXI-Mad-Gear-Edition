@@ -615,6 +615,9 @@ def apply_jobs(src, dst, jobs, fit=False, allow_quant=False, force=False, log=pr
                 gfx_menu.recolor_frame(dst, frame_color, log)
             for t, r in clk:
                 gfx_menu.replace_clock(dst, r.final, log)
+        if 'trials' in hacks:
+            import gfx_hacks
+            gfx_hacks.trials_graphics(dst, log)
     except BaseException:
         if created and os.path.exists(dst):
             try:

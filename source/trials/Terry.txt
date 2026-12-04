@@ -1,0 +1,130 @@
+L Terry, Oswald, K'
+
+Basic Combos
+
+name:  Light Hit BnB
+id: 1
+VS Kyo, standing, mid
+steps: 2B,5A>41236B-66B-66B
+
+name: Hard Hit BnB
+id: 2
+VS Kyo, standing, mid
+steps: j.D,5C>3C>41236B-66B-66B
+
+name: Back-Hit 5C>5E
+id: 3
+vs Kyo, standing, mid
+steps: Crossup j.D,5C>5E,2A>41236B-66B-66B
+
+name: Buster Wolf Hit Confirm
+id: 4
+vs Kyo, standing, mid
+steps: 5C>5E,236236B
+
+name: High Damage Super Combo
+id: 5
+vs Kyo, standing, mid
+steps: j.D,5C>3C>41236B-66B>21416A
+
+name: 623B-AB > Midscreen Knockdown
+id: 6
+vs Kyo, standing, mid
+steps: j.D,5A>623B-AB>delay 623D
+
+name: 623B-AB > Corner Knockdown #1
+id: 7
+vs Kyo, standing, corner
+steps: j.D,5A>623B-AB,delay 41236D-66D(miss)-66D
+
+name: 623B-AB > Corner Knockdown #2
+id: 8
+vs Kyo, standing, corner
+steps: j.D,5A>623B-AB,delay 41236D,41236D,623D
+
+name: 623B-AB > Super
+id: 9
+vs Kyo, standing, mid
+steps: j.D,5C>623B-AB,21416A
+
+name: 623B-AB > Corner Super
+id: 10
+vs Kyo, standing, corner
+steps: j.D,5A>623B-AB,delay 41236D,21416A
+
+name: Low Hit > LDM
+id: 11
+vs Kyo, standing, mid
+steps: 2B,214A>1236E
+
+name: Crossup > LDM
+id: 12
+vs Kyo, standing, mid
+steps: Crossup j.D,5C>3C>2141236E
+
+name: Anti-Saving LDM
+id: 13
+vs Kyo, standing, mid
+steps: j.D,5A>623B-AB,2141236E
+
+name: Buster Wolf Punish > LDM
+id: 14
+vs Kyo, standing, p1 397x, p2 928x
+steps: 236236D(1)>2141236E
+
+
+Shift Combos
+
+name: Basic Stun Combo
+id: 15
+vs Kyo, standing, mid
+steps: 2B,5A>41236B-66B>A+C,j.D, walk 5D>3A>214C>A+C,j.D,5C>41236D-66D-66D
+
+name: Launch Stun Combo
+id: 16
+vs Kyo, standing, mid
+steps: 2B,5A>41236B-66B>A+C,j.D, walk 5D>3A>214C>A+C,j.D,5C>623B-AB,delay 41236D,j.D
+
+name: Anti-Air Shift
+id: 17
+vs Kyo, jumping, mid
+steps: 623D(1)>B+D,delay 236236A
+
+name: 623B > Ace
+id: 18
+vs Kyo, standing, p1 341x, p2 574x
+steps: j.D,5A>623B>A+C,2B(miss),3A>214A>236B>236E
+
+name: Oswald Counter Hit > LDM
+id: 19
+vs Kyo, start Oswald, standing, counter on, p1 1322x, p2 1504x
+steps: Hop j.E(counter),3A>delay 214B>delay 214C>A+C,j.E(miss),2141236E
+
+name: K' Launch > LDM
+id: 20
+vs Kyo, start K', standing, corner
+steps: hop j.C,5C(2)>6B>214K(miss)-214K>B+D,j.E(miss),2141236E
+
+
+advanced combos
+
+name: 5E Counter Hit Combo
+id: 21
+vs Kyo, standing, counter on, P1 1295x, P2 1504x
+steps: 5E(counter),41236D(miss)-66B,21416A
+
+name: 623B-AB Advanced #1
+id: 22
+vs Kyo, standing, mid
+steps: j.D,5A>623B-AB,delay 41236D-44D(miss)-44D
+
+name: 623B-AB Advanced #2
+id: 23
+vs Kyo, standing, mid
+steps: j.D,5A>623B-AB,41236D,23636A
+
+name: 623B-AB Advanced #3
+id: 24
+vs Kyo, standing, mid
+steps: j.D,5A>623B-AB,41236D,23[6]236E
+

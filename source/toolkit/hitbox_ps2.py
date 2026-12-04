@@ -91,7 +91,10 @@ assert len(HB_WORDS) == 380
 
 # Changes of ours against his listing (colours and kinds follow odabugs' viewer, default.ini / kof_xi/boxtypes.lua):
 #  * kind 3 colour: (127, 127, 255) light blue = counterVulnerableBox; ids 0x03, 0x04, 0x06 are now kind 3 (they were plain hurt boxes)
-#  * ids 0xC4..0xDB were kind 3 ("conditional hurt box" in his table), now kind 2 (plain hurt box, as odabugs draws them)
+#  * ids 0xC7..0xDB (kind 3 "conditional hurt box" in his table) are kind 9 = counter catch box (red), a kind of ours: the colour
+#    is not in his table but at make_combo_dmg_ps2.HB_CC (the builder's kind filter points the colour load there). These are the
+#    counter moves' catch boxes: slot id 0x70..0x7F remapped through the character's table (Kasumi 41236B/D/E -> 0xCA/0xC7/0xC8,
+#    Oswald 421B/D -> 0xCD, measured 2026-12-01). From 2026-11-24 to 2026-12-01 they were kind 2 and looked like plain hurt boxes.
 #  * kind 2 colour: (0, 0, 255) = vulnerableBox, so counter boxes stand out
 #  * kind 4 colour: (0, 255, 255) = guardBox
 #  * kind 5 colour: (255, 128, 0) orange = projectileVulnerableBox (fireball hurt / clash boxes, ids 0x0F..0x1B), was purple
@@ -103,8 +106,8 @@ HB_EDITS = {
     0x114670: 0x000000FF, 0x114674: 0x00000080, 0x114678: 0x00000000,
     0x114660: 0x00000000, 0x114664: 0x000000FF, 0x114668: 0x000000FF,      # kind 4 guard (block) box: (0, 255, 255) turquoise as odabugs guardBox (was 204, 170, 0 yellow)
     0x1146B0: 0x03020200, 0x1146B4: 0x02030203,
-    0x114774: 0x02000000, 0x114778: 0x02020202, 0x11477C: 0x02020202, 0x114780: 0x02020202,
-    0x114784: 0x02020202, 0x114788: 0x02020202,
+    0x114774: 0x09000000, 0x114778: 0x09090909, 0x11477C: 0x09090909, 0x114780: 0x09090909,
+    0x114784: 0x09090909, 0x114788: 0x09090909,
 }
 _w = list(HB_WORDS)
 for _a, _v in HB_EDITS.items():

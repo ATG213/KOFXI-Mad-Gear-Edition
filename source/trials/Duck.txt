@@ -1,0 +1,83 @@
+L Duck, Oswald, K'
+
+Basic Combos
+
+name:  Low Hit BnB
+id: 1
+VS Kyo, standing, mid
+steps: 2B,2A>5B>6C>214B
+
+name:  Damage BnB
+id: 2
+VS Kyo, standing, mid
+steps: Hop j.D,2A>2A>5B>6C>214B
+
+name:  Simple Super Combo
+id: 3
+VS Kyo, standing, mid
+steps: Hop j.D,2A>2A>5B>6C>632146A-A-A-B-A-C-C-D-C-623E
+
+name:  j.214P Combo
+id: 4
+VS Kyo, standing, mid
+steps: Crossup j.214C(4),2A>2A>2A,5A>5B>6C>632146A-A-A-B-A-C-C-D-C-623E
+
+name:  Corner OTG 2C Descale
+id: 5
+VS Kyo, standing, corner
+steps: Hop j.D,2A>2A>5B>6C>623B,2C
+
+name:  2C Crossup
+id: 6
+VS Kyo, jumping, mid
+steps: close j.4D, walk back delay 2C,2A>2A>5B>6C>623B
+
+name:  2A>3C Break Spiral
+id: 7
+VS Kyo, crouching, guarding,mid
+steps: 2A>3C, delay 4123692K
+
+name:  Duck Dance > LDM
+id: 8
+VS Kyo, standing, corner
+steps: Hop j.D,2A>5B>3D>22C+D+E,214214K>j.6321463214E
+
+
+Shift Combos
+
+name: Simple Stun Combo
+id: 9
+VS Kyo, standing, mid
+steps: 2A>2A>5B>6C>B+D,j.D,walk 5C(2)>6B>623C(1)>B+D,j.D,2A>5B>6C>214B
+
+name: Incoming Crossup > Ace
+id: 10
+VS Kyo, standing, P1 1394x P2 1492x
+steps: Crossup j.214C,2A>2A>2A,5A>5B>6C>A+C,j.A,3A>delay 214C>236B>236E
+
+name: Oswald Launch > LDM #1
+id: 11
+VS Kyo, start Oswald, standing, p1 1325x, p2 1504x
+steps: 2D(1)>6A>214C>236A>A+C,j.6321463214E
+
+name: Oswald Launch > LDM #2
+id: 12
+VS Kyo, start Oswald, standing, p1 1301x, p2 1461x
+steps: Crossup j.C,2B,2A>214C>236B>236A(miss),3A>214B>delay 214C>236A>A+C,j.6321463214E
+
+name: K' Overhead > LDM
+id: 13
+VS Kyo, start K', crouching, corner
+steps: hop early j.C,623A(1)>B+D,j.6321463214E
+
+name: K' Full Combo > LDM
+id: 14
+VS Kyo, start K', standing, corner
+steps: hop j.C,5C(2)>6B>214K(miss)>214K,623A(1)>B+D,j.6321463214E
+
+name: Duck launch > K' LDM
+id: 15
+VS Kyo, standing, corner
+steps: hop j.D,2A>5B>3D>B+D,j.D,backdash 2363214E
+
+

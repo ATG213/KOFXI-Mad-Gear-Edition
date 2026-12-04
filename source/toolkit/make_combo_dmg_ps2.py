@@ -88,6 +88,33 @@ def sx(v):
     return v if v < 0x8000 else v - 0x10000
 
 
+def dizzy_stub():
+    """jal from the HUD code ($s1 = attacking side): v0 != 0 when the victim team's point char is dizzy (char +0x4F0 bit 0x40)."""
+    t_hi, t_lo = hi_lo(TEAM0)
+    return f"""
+    lui $t0, {t_hi:#x}
+    addiu $t0, $t0, {sx(t_lo)}
+    bnez $s1, dz_team
+    daddu $v0, $zero, $zero
+    addiu $t0, $t0, {STRIDE:#x}
+dz_team:
+    lbu $t4, 3($t0)
+    sll $t4, $t4, 2
+    addu $t4, $t4, $t0
+    lw $t4, 0x78($t4)
+    beqz $t4, dz_out
+    nop
+    lw $t4, 0x10($t4)
+    beqz $t4, dz_out
+    nop
+    lbu $t4, 0x4f0($t4)
+    andi $v0, $t4, 0x40
+dz_out:
+    jr $ra
+    nop
+"""
+
+
 def source(input_hook=False, frameadv=False):
     d_hi, d_lo = hi_lo(DATA)
     t_hi, t_lo = hi_lo(TEAM0)
@@ -329,7 +356,12 @@ pos:
     bgtz $t6, pos2
     nop
     # raw diff <= 0 after a counted hit = dizzy refill (stun jumped back to 112 in the same frame as the
-    # stunning hit, so 0 is never visible): victim lost its whole gauge = start - cur + 112
+    # stunning hit, so 0 is never visible): victim lost its whole gauge = start - cur + 112.  Only while the victim's point
+    # char is really dizzy (char +0x4F0 bit 0x40): hits without stun (Ash / Vanessa LDM) let the gauge recover to full during
+    # the combo, which showed 112 too (ATG 2026-12-04)
+    jal {DZ_LEAF:#x}
+    nop
+    beqz $v0, stz2
     addiu $t5, $zero, 1
     beq $s5, $t5, stz2
     nop
@@ -653,6 +685,7 @@ def assert_no_pic(code, base, name):
 # as a hit go through the combo path as before.
 TH_STUB = 0x3B1900            # zero run 0x3B1804..0x3B1B00 (the old GA_CR place, free since the look-ahead moved GA_CR to 0x3B1410)
 TH_END = 0x3B1AE0
+DZ_LEAF = 0x3B1A80           # dizzy_stub(), tail of the TH region (the HUD cave itself is full)
 TH_STATE = 0x3B1AE0          # per side: +0 victim busy last frame, +8 event shown (sides at +0/+4 and +8/+0xC)
 
 
@@ -660,9 +693,12 @@ def throwdmg_stub():
     """See the comment above TH_STUB.  Per side state at TH_STATE: +0 victim busy (reaction or guard stun) in the previous frame,
     +8 a no-combo event (throw, block, single reaction) is being shown.  A new event starts on the rising edge of 'busy' while no combo
     runs and resets the shown values (a blocked normal without chip shows 0, ATG 2026-11-27); a reaction that continues from a combo
-    (knockdown) is not an event and leaves the combo result alone."""
+    (knockdown) is not an event and leaves the combo result alone.  Events exist only in practice (game mode 8): normal matches
+    show combos only, so neither throws nor blocked attacks are reported there (ATG 2026-12-04).  A reaction that has not cost
+    anything yet (the grab before a throw) shows nothing and keeps the last result; a blocked attack still shows its 0."""
     t_hi, t_lo = hi_lo(TEAM0)
     s_hi, s_lo = hi_lo(TH_STATE)
+    m_hi, m_lo = hi_lo(MODE_ADDR)
     return f"""
     lui $t7, {s_hi:#x}
     addiu $t7, $t7, {sx(s_lo)}
@@ -689,6 +725,14 @@ def throwdmg_stub():
     andi $t5, $t5, 1
     lw $t6, 0x530($t4)
     andi $t6, $t6, 0x400
+    lui $t4, {m_hi:#x}
+    lbu $t4, {sx(m_lo)}($t4)
+    xori $t4, $t4, 8
+    beqz $t4, th_or
+    nop
+    addu $t5, $zero, $zero
+    addu $t6, $zero, $zero
+th_or:
     or $t5, $t5, $t6
     sltu $t5, $zero, $t5
 th_busy:
@@ -710,19 +754,26 @@ th_cont:
     beqz $t4, th_norm
     nop
     lw $t3, 0($s4)
-    subu $t6, $t3, $t2
-    bgez $t6, th_dm
+    subu $t3, $t3, $t2
+    bgez $t3, th_dm
     nop
-    addu $t6, $zero, $zero
+    addu $t3, $zero, $zero
 th_dm:
-    sw $t6, 4($s4)
-    lw $t3, 0($s3)
-    subu $t6, $t3, $t9
-    bgez $t6, th_st
+    lw $t4, 0($s3)
+    subu $t4, $t4, $t9
+    bgez $t4, th_st
     nop
-    addu $t6, $zero, $zero
+    addu $t4, $zero, $zero
 th_st:
-    sw $t6, 4($s3)
+    bnez $t6, th_show
+    or $t0, $t3, $t4
+    bnez $t0, th_show
+    nop
+    jr $ra
+    nop
+th_show:
+    sw $t3, 4($s4)
+    sw $t4, 4($s3)
     addiu $t4, $zero, 1
     sw $t4, 0xB8($t1)
     lw $t3, 0x20($s7)
@@ -1001,6 +1052,7 @@ def patch_skiplogos(b, off):
 REGEN_FRAMES = 60          # practice LIFE: RECOVERY delay after the last hit / end of combo (vanilla 180)
 REGEN_CAVE_A = 0x3AD480
 REGEN_CAVE_B = 0x3AD490
+REGEN_BUSY = 0x3B1A38         # regen_busy(), in the free tail of the TH region (below DZ_LEAF)
 DISPLAY_PATCHES = (
     (0x3387C4, 0x14430045, 0x00000000),   # bne cb245!=1 -> nop (row always active)
     (0x3387D4, 0x8044B248, 0x8044B247),   # lb  a0, cb248 -> cb247
@@ -1028,8 +1080,11 @@ DISPLAY_PATCHES = (
     (0x18756C, 0xA466000A, 0x08000000 | (REGEN_CAVE_B >> 2)),
     # practice LIFE: RECOVERY must not refill while the victim is dizzy.  The function already skips when char object byte +0x4f0 has bit 0x80;
     # bit 0x40 of the same byte is the dizzy flag (set when the stun refills to 0x70, cleared when the dizzy ends; live log 2026-11-22).
-    # `andi v1,v1,0x80` -> `andi v1,v1,0xC0`.  (+0x4b2 is NOT a flag, it toggles every frame.)
-    (0x187414, 0x30630080, 0x306300C0),
+    # (+0x4b2 is NOT a flag, it toggles every frame.)  The test moved into regen_busy(), which also holds the timer while the victim
+    # is in a hit or guard reaction: a throw is no combo, so the timer of the hit before it ran out during Shen's lift and the refill
+    # made the DMG display show 0 or too little (ATG 2026-12-04).  `andi v1,v1,0x80` -> `j REGEN_BUSY`, the `bnez` behind it -> nop.
+    (0x187414, 0x30630080, 0x08000000 | (REGEN_BUSY >> 2)),
+    (0x187418, 0x1460009D, 0x00000000),
 )
 REGEN_CAVES = (
     (REGEN_CAVE_A, 0x187500),
@@ -1037,6 +1092,33 @@ REGEN_CAVES = (
 )
 DISPLAY_STRINGS = ("DAMAGE", "STUN", "BOTH", "OFF")
 DISPLAY_STRINGS_FA = ("ALL", "DMG+STN", "FRAMES", "OFF")   # practice values with the frame display (frameadv_ps2.py)
+
+
+def regen_busy():
+    """Entered by `j` from the LIFE: RECOVERY function FUN_001873f0 (a0 = victim char, v1 = char +0x4F0, a3 = game mode): leave
+    (0x187690, timer untouched) while dizzy (bits 0x80 / 0x40) and, in practice, while in a reaction (+0x494 bit 0) or in guard
+    stun (+0x530 & 0x400); else continue at 0x187420.  No load sits in a delay slot (real hardware)."""
+    return """
+    andi $t0, $v1, 0xc0
+    bnez $t0, rb_skip
+    nop
+    xori $t0, $a3, 8
+    bnez $t0, rb_go
+    nop
+    lw $t0, 0x530($a0)
+    lw $t1, 0x494($a0)
+    andi $t0, $t0, 0x400
+    andi $t1, $t1, 1
+    or $t0, $t0, $t1
+    bnez $t0, rb_skip
+    nop
+rb_go:
+    j 0x187420
+    nop
+rb_skip:
+    j 0x187690
+    nop
+"""
 
 
 # ---- practice COUNTER: ON hit-type fix ----
@@ -1070,6 +1152,10 @@ def patch_display(b, off, frameadv=False):
         words = (0xA466000A, 0xA466000C, 0x08000000 | (ret >> 2), 0xA466000E)   # sh a2,0xa/0xc(v1); j ret; (delay) sh a2,0xe(v1)
         assert not any(b[off(cave):off(cave) + 16]), "regen cave not free"
         struct.pack_into("<4I", b, off(cave), *words)
+    rb = opt_asm(regen_busy(), REGEN_BUSY)
+    assert REGEN_BUSY + len(rb) <= DZ_LEAF, hex(len(rb))
+    assert not any(b[off(REGEN_BUSY):off(REGEN_BUSY) + len(rb)]), "regen busy cave not free"
+    b[off(REGEN_BUSY):off(REGEN_BUSY) + len(rb)] = rb
     code = pcfix_code()
     assert not any(b[off(PCFIX):off(PCFIX) + len(code)]), "practice counter fix cave not free"
     b[off(PCFIX):off(PCFIX) + len(code)] = code
@@ -2302,6 +2388,12 @@ def patch_cmdedit(b, off):
 # is set first to the clamped midpoint and its screen bounds are refreshed with FUN_0031F4C0, otherwise the bounds of the old camera
 # position clamp the new character positions.  The freeze (hit stop) controller is reset with FUN_0017E850 (as the round setup does),
 # otherwise its active record keeps setting bit 27 of struct +0x494 (frozen) on the characters.  Positions from testing (X, Y = 672).
+# The per-member camera mode bytes team + 0x164 + n * 0x20 (+0x164 x mode, +0x165 y mode, +0x166 / +0x168 targets, FUN_0031FF90) are
+# cleared for all 3 members of both sides: a QUICK RESET during a move that holds the camera (Oswald 236B, action 202, x mode 3) left
+# the mode set and the camera locked whenever that member was visible (found in the trials work, 2026-11-28).
+# The team state flags team + 0x12 (u16, FUN_0018ADE0 / FUN_0018AE10) are cleared and bit 0x02000000 of the point char's +0x498:
+# a QUICK RESET during Vanessa's 236236P (before the 4th hit) left 0x0020 on the dummy team and the bit set, so FUN_0015F0A0
+# kept setting the hide bits +0x270 |= 0x3000 and Kyo stayed invisible for ~2 s (ATG, 2026-11-28).
 QR = 0x3AF500
 QT = 0x3AF900                  # per-frame fixer called from the HUD wrapper (practice): clears the freeze bit after a quick reset
 QT_CNT = DATA + 0xCC           # 2 bytes: frames left per side
@@ -2312,6 +2404,86 @@ QR_Y = 672
 QR_SITE = (0x33B41C, 0x10000028)         # b 0x33b4c0
 QR_COUNTS = 0x3D2F20
 QR_STR = 0x3D2DD0 + 3 * 0x14
+
+
+# QUICK RESET during a super left its background (Kula's LDM ice, 2026-12-01): the game ends it in FUN_00156700 (the super's end task)
+# only when the move finishes: tint reset FUN_0031E7F0(0xff000000 x3), FUN_001527B0(1) (stage flag 0x92F348 bit 2 off + bit 1 =
+# reload the normal background), FUN_00156450(1) (clears +0x498 bit 0x100 of all members), then the per-side counters / state words
+# of 0x9B4070.. and the super pause flags 0x9BD9C0 / 0x9BD9C8.  SBC does that when a super is active (counter word != 0 or flag 2).
+# Kula's LDM leaves an effect task (prio 45 list, fn FUN_0015C600, flag 0x1000 keeps it alive) that keeps the ice background: SBC sets the
+# end flag 0x8000 of every such task's object +0x5E0 and the game removes it itself (killing it directly with FUN_00164A20 froze the game).
+SBC = 0x3A4600
+
+
+def sbclean_code():
+    sb_hi, sb_lo = hi_lo(0x9B4070)
+    bg_hi, bg_lo = hi_lo(0x92F348)
+    sf_hi, sf_lo = hi_lo(0x9BD9C8)
+    tk_hi, tk_lo = hi_lo(0x9B0138)           # head of the prio 45 task list (0x9AFFD0 + 45 * 8): effect tasks, next = +0x14
+    return opt_asm(f"""
+    lui $t0, {tk_hi:#x}
+    lw $t0, {sx(tk_lo)}($t0)
+    addiu $t3, $zero, 64
+    lui $t4, 0x15
+    ori $t4, $t4, 0xc600
+sbc_tk:
+    beqz $t0, sbc_td
+    nop
+    lw $t1, 8($t0)
+    bne $t1, $t4, sbc_tn
+    nop
+    lw $t1, 0x10($t0)
+    beqz $t1, sbc_tn
+    nop
+    lhu $t2, 0x5e0($t1)
+    ori $t2, $t2, 0x8000
+    sh $t2, 0x5e0($t1)
+sbc_tn:
+    lw $t0, 0x14($t0)
+    addiu $t3, $t3, -1
+    bnez $t3, sbc_tk
+    nop
+sbc_td:
+    lui $t0, {sb_hi:#x}
+    lw $t1, {sx(sb_lo)}($t0)
+    lui $t2, {bg_hi:#x}
+    lw $t3, {sx(bg_lo)}($t2)
+    andi $t3, $t3, 2
+    or $t1, $t1, $t3
+    beqz $t1, sbc_out
+    nop
+    addiu $sp, $sp, -0x20
+    sd $ra, 0x18($sp)
+    lui $a0, 0xff00
+    lui $a1, 0xff00
+    lui $a2, 0xff00
+    jal 0x31e7f0
+    nop
+    jal 0x1527b0
+    addiu $a0, $zero, 1
+    jal 0x156450
+    addiu $a0, $zero, 1
+    lui $t0, {sb_hi:#x}
+    addiu $t0, $t0, {sx(sb_lo)}
+    sw $zero, 0($t0)
+    addiu $t3, $zero, 4
+sbc_lp:
+    sw $zero, 8($t0)
+    sw $zero, 0xc($t0)
+    sw $zero, 0x10($t0)
+    addiu $t3, $t3, -1
+    bnez $t3, sbc_lp
+    addiu $t0, $t0, 0x24
+    lui $t0, {sf_hi:#x}
+    sb $zero, {sx(sf_lo)}($t0)
+    sw $zero, {sx(sf_lo) - 8}($t0)
+    ld $ra, 0x18($sp)
+    addiu $sp, $sp, 0x20
+sbc_out:
+    jr $ra
+    nop
+""", SBC)
+
 
 
 def quickreset_code(exit_target=0x33b4c0):
@@ -2412,6 +2584,8 @@ qr_c2:
     lui $t0, {fz_hi:#x}
     sb $zero, {sx(fz_lo)}($t0)
     sb $zero, {sx(fz_lo) + 1}($t0)
+    jal {SBC:#x}
+    nop
     addu $s0, $zero, $zero
 qr_side:
     subu $t4, $zero, $s0
@@ -2445,6 +2619,15 @@ qa_pn:
     nop
     sb $zero, 7($s1)
     sb $zero, 8($s1)
+    sh $zero, 0x12($s1)
+    addiu $t2, $zero, 3
+    addu $t3, $s1, $zero
+qr_cam:
+    sw $zero, 0x164($t3)
+    sh $zero, 0x168($t3)
+    addiu $t2, $t2, -1
+    bnez $t2, qr_cam
+    addiu $t3, $t3, 0x20
     lui $t0, {lf_hi:#x}
     lbu $t1, {sx(lf_lo)}($t0)
     bnez $t1, qr_nolife
@@ -2513,6 +2696,11 @@ qr_face:
     sh $t1, 0x3A4($s2)
     sb $zero, 0x57D($s2)
     sb $zero, 0x57E($s2)
+    lw $t1, 0x498($s2)
+    lui $t2, 0xFDFF
+    ori $t2, $t2, 0xFFFF
+    and $t1, $t1, $t2
+    sw $t1, 0x498($s2)
     sh $zero, 0xF0($s2)
     addu $a0, $s2, $zero
     jal 0x16b440
@@ -2561,7 +2749,7 @@ qr_out:
     return ent + bytes(QRC - QR - len(ent)) + opt_asm(src, QRC)
 
 
-# ---- practice GAUGE option redesign (byte 0x9CB246: 0 NORMAL, 1 SKILL, 2 MAX, 3 LEADER MAX, 4 MAX+SKILL (new)) ----
+# ---- practice GAUGE option redesign (byte 0x9CB246: 0 NORMAL, 1 SKILL, 2 MAX, 3 MAX+SKILL (new), 4 LEADER MAX (moved from 3 on 2026-12-03)) ----
 # Vanilla forces the gauges every frame (FUN_0018D010: skill 0xE0 / team+0x3C when the option != 0, super 0x230 / team+0x38 when > 1;
 # the per-frame clamp to 3/4/5 stocks (alive members) stays).  New: only LEADER MAX forces them every frame; SKILL / MAX / MAX+SKILL
 # set the gauge at the practice start (FUN_0033A8D0, replaced by GA) and at every QUICK RESET (GA with a0 = 1, NORMAL then zeroes both
@@ -2570,7 +2758,7 @@ qr_out:
 GA = 0x3AFD00
 GTAB = 0x3AFC00
 GFLAG = DATA + 0xD0
-GAUGE_STRINGS = ("NORMAL", "SKILL", "MAX", "LEADER MAX", "MAX+SKILL")
+GAUGE_STRINGS = ("NORMAL", "SKILL", "MAX", "MAX+SKILL", "LEADER MAX")
 GAUGE_CB = 0x9CB246
 GAUGE_PATCHES = (
     (0x18D080, 0x3C03009D, 0x3C030000 | (hi_lo(GFLAG)[0])),      # super forcing: lui v1,0x9d -> flag byte
@@ -2635,6 +2823,22 @@ def patch_gauge(b, off):
     for site, orig, new in GAUGE_PATCHES:
         assert struct.unpack_from("<I", b, off(site))[0] == orig, hex(site)
         struct.pack_into("<I", b, off(site), new)
+    ldm = opt_asm("""
+    lui $v1, 0x9d
+    lbu $v1, -0x4dba($v1)
+    sltiu $a0, $v1, 3
+    bnez $a0, ldm_no
+    nop
+    j 0x1656d4
+    nop
+ldm_no:
+    j 0x16568c
+    nop
+""", UK.UK_LDM)
+    assert not any(b[off(UK.UK_LDM):off(UK.UK_LDM) + 0x40]) and len(ldm) <= 0x40
+    b[off(UK.UK_LDM):off(UK.UK_LDM) + len(ldm)] = ldm
+    assert struct.unpack_from("<II", b, off(0x165678)) == (0x3C03009D, 0x24040003)   # lui v1,0x9d ; addiu a0,zero,3 (stays as the delay slot)
+    struct.pack_into("<I", b, off(0x165678), 0x08000000 | (UK.UK_LDM >> 2))          # FUN_001655B0: the leader check is skipped for GAUGE >= 3
     site = 0x33A8D0                                              # FUN_0033A8D0 (practice start) -> GA with a0 = 0
     assert struct.unpack_from("<I", b, off(site))[0] == 0x3C03009D
     struct.pack_into("<I", b, off(site), 0x08000000 | (GA >> 2))
@@ -3571,7 +3775,7 @@ def quickreset_tick_code():
     addu $s0, $a0, $zero
     lui $t0, {cb_hi:#x}
     lbu $t1, {sx(cb_lo)}($t0)
-    addiu $t2, $zero, 3
+    addiu $t2, $zero, 4
     xor $t3, $t1, $t2
     sltiu $t3, $t3, 1
     sll $t4, $t3, 1
@@ -3698,6 +3902,9 @@ def patch_quickreset(b, off, hitbox=False):
         assert off(a + n) <= ELF_OFF + ELF_FILESZ
         assert not any(b[off(a):off(a) + n]), f"quick reset region {a:#x} not zero"
     b[off(QR):off(QR) + len(code)] = code
+    sbc = sbclean_code()
+    assert len(sbc) <= 0x100 and not any(b[off(SBC):off(SBC) + len(sbc)]), "SBC region not zero / too big"
+    b[off(SBC):off(SBC) + len(sbc)] = sbc
     qt = quickreset_tick_code()
     assert not any(b[off(QT):off(QT) + len(qt)]), "QT region not zero"
     b[off(QT):off(QT) + len(qt)] = qt
@@ -3794,11 +4001,13 @@ def patch_replaylabel(b, off):
 # on/off byte for value 4.  Value strings: slot 4 of 0x3D2DD0 ("COMMAND CLEAR", unreachable, no other reference) is renamed.
 HB_STR = 0x3D2DD0 + HB.HB_VALUE * 0x14
 HB_TR = 0x3AF400              # trampoline of the collision box test (zero run 0x3AF32C..0x3AF500)
-HB_FILT = 0x3AF330            # draw order: kind filter at have_kind
+HB_FILT = 0x3AF390            # draw order: kind filter at have_kind (+ kind 9 colour from HB_CC); was 0x3AF330 before the counter kind
 HB_AXC = 0x3AF360             # draw order: origin cross only in the last pass
+HB_CC = 0x3AF3F0              # kind 9 colour (counter catch box), 4 words R, G, B, A (16-byte aligned for the drawer's lq)
+HB_CC_RGBA = (255, 0, 0, 0x80)     # red: Kasumi 41236B/D/E, Oswald 421B/D etc. (box ids 0x70.. remapped to 0xC7..0xDB)
 HB_NEXT = 0x3AFB40            # draw order: next pass / finish (zero run 0x3AFB24..0x3AFC00)
 HB_ORDER = 0x3AFBF0           # kind of each pass, back to front
-HB_PASSES = (8, 2, 3, 4, 5, 6, 1, 7)   # body (green), hurt (blue), counter (light blue), guard (turquoise), projectile (orange), receiver (white), attack (red), throw (magenta, over attack as odabugs)
+HB_PASSES = (8, 2, 3, 4, 9, 5, 6, 1, 7)   # body (green), hurt (blue), counter-vulnerable (light blue), guard (turquoise), counter catch (red), projectile (orange), receiver (white), attack (red), throw (magenta, over attack as odabugs)
 
 
 def patch_hitbox(b, off):
@@ -3838,6 +4047,9 @@ tr_go:
     # pass; HB_ORDER = kind per pass.  3 hooks: have_kind (0x114300) skips slots of another kind, `clear` (0x114418) starts the next pass or finishes,
     # `axis` (0x1143B8) draws the origin cross only in the last pass.
     o_hi, o_lo = hi_lo(HB_ORDER)
+    # kind 9 (counter catch box) has no colour in his 8-entry table (0x114630 + 16 * (kind - 1)); for it the filter sets t1 so that
+    # the drawer's own `addiu t1, t1, 0x4620 ; addu t1, t1, t0` (t0 = 0x90) lands on HB_CC
+    c_hi, c_lo = hi_lo(HB_CC - 0x4620 - 0x90)
     flt = opt_asm(f"""
     lui $t1, 0x11
     lw $t2, 0x462c($t1)
@@ -3846,7 +4058,12 @@ tr_go:
     lbu $t3, {sx(o_lo)}($t3)
     sll $t3, $t3, 4
     bne $t0, $t3, f_skip
+    addiu $t2, $zero, 0x90
+    bne $t0, $t2, f_go
     nop
+    lui $t1, {c_hi:#x}
+    addiu $t1, $t1, {sx(c_lo)}
+f_go:
     j 0x114304
     nop
 f_skip:
@@ -3885,10 +4102,12 @@ ax_skip:
     j 0x11440c
     nop
 """, HB_AXC)
-    for a_, code_, cap in ((HB_FILT, flt, 0x30), (HB_AXC, axc, 0x30), (HB_NEXT, nxt, 0xB0)):
+    for a_, code_, cap in ((HB_FILT, flt, HB_CC - HB_FILT), (HB_AXC, axc, 0x30), (HB_NEXT, nxt, 0xB0)):
         assert len(code_) <= cap, (hex(a_), len(code_))
         assert off(a_ + len(code_)) <= ELF_OFF + ELF_FILESZ and not any(b[off(a_):off(a_) + len(code_)]), f"{a_:#x} not free"
         b[off(a_):off(a_) + len(code_)] = code_
+    assert HB_CC % 16 == 0 and not any(b[off(HB_CC):off(HB_CC) + 16]), "HB_CC not free"
+    struct.pack_into("<4I", b, off(HB_CC), *HB_CC_RGBA)
     assert not any(b[off(HB_ORDER):off(HB_ORDER) + len(HB_PASSES)])
     b[off(HB_ORDER):off(HB_ORDER) + len(HB_PASSES)] = bytes(HB_PASSES)
     assert struct.unpack_from("<I", b, off(0x11462C))[0] == 0
@@ -4180,6 +4399,367 @@ def version_stub():
     return bytes(ks.asm("\n".join(s), VER_CAVE)[0])
 
 
+# ---- practice QUICK RESET restores the team order + COMMAND with tag / quick shift (2026-11-27, docs/ps2-trials-mode.md 6 / 6b) ----
+# Built first for the trials mode, live-tested by ATG with PINE pokes, then moved into Mad Gear.
+# QUICK RESET (SELECT BUTTON value 3 and the KEY SETTING binding) only moved the current point characters back; after a tag /
+# quick shift the new point stayed. TR_GA / TR_QT / TR_QR capture the start order once per team and restore it first:
+# * TR_GA  replaces the practice-start jump `j GA` at 0x33A8D0: clears the pending counter, then continues with GA.
+# * TR_QT  replaces the `jal QT` in the HUD wrapper (per frame, a0 = side): on side 0 it captures the start order (point byte
+#          team+3, order bytes team+0x28..0x2A, member char ids team+0x14D+n*0x20) when nothing is captured yet or a member
+#          char id differs (new team / character change); a re-init with the same team (RESTART, leaving the COMMAND menu
+#          through FUN_0033A220) keeps it. It also runs the delayed quick reset (QRC) when its counter expires.
+# * TR_QR  replaces both `jal QRC`: when the order differs from the captured one it writes the start order, the active object
+#          pointer team+0x64 (opponent lookup FUN_00189F60), the members' order position bytes team+0x15C+n*0x20, and requests
+#          the member states through the chars (start point: +0xF2 action 0, +0xF6 state 2 = field; others: action 0x57,
+#          state 5 = bench); the team controller FUN_0017E2D0 applies them next frame, QRC follows TR_DELAY frames later.
+#          Otherwise QRC directly (vanilla timing).
+# Code and RAM in the DNAS2 buffer of the zero run like the other Mad Gear stubs (docs/ps2-netplay-analysis.md 2.3).
+TR_CODE = 0x3A4000
+TR_GA = TR_CODE
+TR_QT = TR_CODE + 0x40
+TR_QR = TR_CODE + 0x180
+TR_END = TR_CODE + 0x400
+TRD = 0x3A4400              # RAM: +0 captured, +1 pending frames, +2 pending side, +3 retries, +4 internal call flag,
+                            # +5 order reset enabled (0 in normal practice = QUICK RESET keeps the current order, ATG 2026-12-01;
+                            # the trials mode sets it to 1 in its main menu hook),
+                            # +8 + side * 4: point byte, order[3], +0x10 + side * 4: member char ids[3]
+TR_DELAY = 2                # frames between the order request and the check / quick reset (controller must have switched the states)
+TR_RETRIES = 30             # re-checks (each re-requests the states, TR_DELAY frames apart) before QRC runs anyway
+
+SITE_GA = 0x33A8D0          # `j GA` (practice start, written by patch_gauge)
+QR_SITES = (0x3AF12C, 0x3AF510)   # `jal QRC`: KEY SETTING binding, SELECT handler entry
+
+
+def tr_code_ga():
+    d_hi, d_lo = hi_lo(TRD)
+    return opt_asm(f"""
+    lui $t0, {d_hi:#x}
+    sb $zero, {sx(d_lo) + 1}($t0)
+    j {GA:#x}
+    nop
+""", TR_GA)
+
+
+def tr_code_qt():
+    """Per frame (side 0): capture the start order once per TEA Recaptured only when a member char id of either side differs
+    from the captured one (new team / character change). A re-init with the same team (RESTART, leaving the COMMAND menu:
+    FUN_0033A220 -> FUN_0033A8D0) keeps the capture, otherwise an order changed by tags / shifts became the new start order
+    (bug found by ATG 2026-11-27). TRD + 0x10 + side * 4: captured member char ids (team + 0x14D + n * 0x20)."""
+    d_hi, d_lo = hi_lo(TRD)
+    tm_hi, tm_lo = hi_lo(TEAM0)
+    st = CE_TEAM_STRIDE
+    return opt_asm(f"""
+    bnez $a0, tq_tail
+    nop
+    lui $t0, {d_hi:#x}
+    addiu $t0, $t0, {sx(d_lo)}
+    lui $t9, {tm_hi:#x}
+    addiu $t9, $t9, {sx(tm_lo)}
+    lbu $t1, 0($t0)
+    beqz $t1, tq_cap0
+    nop
+    addiu $t2, $t0, 0x10
+    addu $t5, $t9, $zero
+    addiu $t3, $zero, 2
+tq_chk:
+    lbu $t4, 0x14D($t5)
+    lbu $t6, 0($t2)
+    bne $t4, $t6, tq_cap0
+    lbu $t4, 0x16D($t5)
+    lbu $t6, 1($t2)
+    bne $t4, $t6, tq_cap0
+    lbu $t4, 0x18D($t5)
+    lbu $t6, 2($t2)
+    bne $t4, $t6, tq_cap0
+    addiu $t5, $t5, {st:#x}
+    addiu $t3, $t3, -1
+    bnez $t3, tq_chk
+    addiu $t2, $t2, 4
+    b tq_pend
+    nop
+tq_cap0:
+    addiu $t2, $t0, 8
+    addiu $t3, $zero, 2
+tq_cap:
+    lbu $t4, 3($t9)
+    sb $t4, 0($t2)
+    lbu $t4, 0x28($t9)
+    sb $t4, 1($t2)
+    lbu $t4, 0x29($t9)
+    sb $t4, 2($t2)
+    lbu $t4, 0x2A($t9)
+    sb $t4, 3($t2)
+    lbu $t4, 0x14D($t9)
+    sb $t4, 8($t2)
+    lbu $t4, 0x16D($t9)
+    sb $t4, 9($t2)
+    lbu $t4, 0x18D($t9)
+    sb $t4, 10($t2)
+    addiu $t9, $t9, {st:#x}
+    addiu $t2, $t2, 4
+    addiu $t3, $t3, -1
+    bnez $t3, tq_cap
+    nop
+    addiu $t1, $zero, 1
+    sb $t1, 0($t0)
+tq_pend:
+    lbu $t1, 1($t0)
+    beqz $t1, tq_tail
+    nop
+    addiu $t1, $t1, -1
+    sb $t1, 1($t0)
+    bnez $t1, tq_tail
+    nop
+    addiu $sp, $sp, -0x20
+    sd $ra, 0x18($sp)
+    sd $a0, 0x10($sp)
+    lbu $a0, 2($t0)
+    lbu $t1, 3($t0)
+    sltiu $t2, $t1, {TR_RETRIES}
+    beqz $t2, tq_qrc
+    addiu $t1, $t1, 1
+    sb $t1, 3($t0)
+    addiu $t1, $zero, 1
+    jal {TR_QR:#x}
+    sb $t1, 4($t0)
+    b tq_ret
+    nop
+tq_qrc:
+    jal {QRC:#x}
+    nop
+tq_ret:
+    ld $a0, 0x10($sp)
+    ld $ra, 0x18($sp)
+    addiu $sp, $sp, 0x20
+tq_tail:
+    j {QT:#x}
+    nop
+""", TR_QT)
+
+
+def tr_code_qr():
+    d_hi, d_lo = hi_lo(TRD)
+    tm_hi, tm_lo = hi_lo(TEAM0)
+    return opt_asm(f"""
+    lui $t0, {d_hi:#x}
+    addiu $t0, $t0, {sx(d_lo)}
+    lbu $t1, 4($t0)
+    bnez $t1, tr_int
+    sb $zero, 4($t0)
+    sb $zero, 3($t0)
+tr_int:
+    lbu $t1, 5($t0)
+    beqz $t1, tr_plain
+    nop
+    lbu $t1, 0($t0)
+    beqz $t1, tr_plain
+    nop
+    lbu $t1, 1($t0)
+    bnez $t1, tr_busy
+    nop
+    lui $t9, {tm_hi:#x}
+    addiu $t9, $t9, {sx(tm_lo)}
+    addiu $t2, $t0, 8
+    addiu $t3, $zero, 2
+    addu $t5, $zero, $zero
+tr_cmp:
+    lbu $t4, 3($t9)
+    lbu $t6, 0($t2)
+    xor $t4, $t4, $t6
+    or $t5, $t5, $t4
+    lbu $t4, 0x28($t9)
+    lbu $t6, 1($t2)
+    xor $t4, $t4, $t6
+    or $t5, $t5, $t4
+    lbu $t4, 0x29($t9)
+    lbu $t6, 2($t2)
+    xor $t4, $t4, $t6
+    or $t5, $t5, $t4
+    lbu $t4, 0x2A($t9)
+    lbu $t6, 3($t2)
+    xor $t4, $t4, $t6
+    or $t5, $t5, $t4
+    addiu $t9, $t9, {CE_TEAM_STRIDE:#x}
+    addiu $t2, $t2, 4
+    addiu $t3, $t3, -1
+    bnez $t3, tr_cmp
+    nop
+    lui $t9, {tm_hi:#x}
+    addiu $t9, $t9, {sx(tm_lo)}
+    addiu $t2, $t0, 8
+    addiu $t3, $zero, 2
+tr_st:
+    addu $t7, $zero, $zero
+tr_stm:
+    sll $t4, $t7, 2
+    addu $t4, $t4, $t9
+    lw $t4, 0x78($t4)
+    beqz $t4, tr_stn
+    nop
+    lw $t4, 0x10($t4)
+    beqz $t4, tr_stn
+    nop
+    lhu $t4, 0xEC($t4)
+    xori $t4, $t4, 0x57
+    sltu $t4, $zero, $t4
+    lbu $t6, 0($t2)
+    xor $t6, $t6, $t7
+    sltu $t6, $zero, $t6
+    xor $t4, $t4, $t6
+    xori $t4, $t4, 1
+    or $t5, $t5, $t4
+tr_stn:
+    addiu $t7, $t7, 1
+    sltiu $t6, $t7, 3
+    bnez $t6, tr_stm
+    nop
+    addiu $t9, $t9, {CE_TEAM_STRIDE:#x}
+    addiu $t2, $t2, 4
+    addiu $t3, $t3, -1
+    bnez $t3, tr_st
+    nop
+    beqz $t5, tr_plain
+    nop
+    addiu $sp, $sp, -0x20
+    sd $ra, 0x18($sp)
+    sd $a0, 0x10($sp)
+    jal {QRC:#x}
+    nop
+    ld $a0, 0x10($sp)
+    ld $ra, 0x18($sp)
+    addiu $sp, $sp, 0x20
+    lui $t0, {d_hi:#x}
+    addiu $t0, $t0, {sx(d_lo)}
+    lui $t9, {tm_hi:#x}
+    addiu $t9, $t9, {sx(tm_lo)}
+    addiu $t2, $t0, 8
+    addiu $t3, $zero, 2
+tr_side:
+    lbu $t4, 0($t2)
+    sb $t4, 3($t9)
+    lbu $t4, 1($t2)
+    sb $t4, 0x28($t9)
+    lbu $t4, 2($t2)
+    sb $t4, 0x29($t9)
+    lbu $t4, 3($t2)
+    sb $t4, 0x2A($t9)
+    lbu $t4, 0($t2)
+    sltiu $t6, $t4, 3
+    beqz $t6, tr_noact
+    nop
+    sll $t4, $t4, 2
+    addu $t4, $t4, $t9
+    lw $t4, 0x78($t4)
+    sw $t4, 0x64($t9)
+tr_noact:
+    addu $t7, $zero, $zero
+tr_mem:
+    addu $t4, $t2, $t7
+    lbu $t4, 1($t4)
+    sltiu $t6, $t4, 3
+    beqz $t6, tr_mnext
+    nop
+    sll $t6, $t4, 5
+    addu $t6, $t6, $t9
+    lbu $t8, 0x15C($t6)
+    andi $t8, $t8, 0x80
+    or $t8, $t8, $t7
+    sb $t8, 0x15C($t6)
+    sll $t4, $t4, 2
+    addu $t4, $t4, $t9
+    lw $t4, 0x78($t4)
+    beqz $t4, tr_mnext
+    nop
+    lw $t4, 0x10($t4)
+    beqz $t4, tr_mnext
+    nop
+    bnez $t7, tr_bench
+    nop
+    sh $zero, 0xF2($t4)
+    addiu $t6, $zero, 2
+    b tr_mnext
+    sb $t6, 0xF6($t4)
+tr_bench:
+    addiu $t6, $zero, 0x57
+    sh $t6, 0xF2($t4)
+    addiu $t6, $zero, 5
+    sb $t6, 0xF6($t4)
+tr_mnext:
+    addiu $t7, $t7, 1
+    sltiu $t6, $t7, 3
+    bnez $t6, tr_mem
+    nop
+    addiu $t9, $t9, {CE_TEAM_STRIDE:#x}
+    addiu $t2, $t2, 4
+    addiu $t3, $t3, -1
+    bnez $t3, tr_side
+    nop
+    sb $a0, 2($t0)
+    addiu $t1, $zero, {TR_DELAY}
+    sb $t1, 1($t0)
+tr_busy:
+    jr $ra
+    nop
+tr_plain:
+    j {QRC:#x}
+    nop
+""", TR_QR)
+
+
+def patch_orderreset(b, off):
+    """b: bytearray of an ELF that already has the practice hacks (QR, QT, GA); off: vaddr -> file offset."""
+    parts = ((TR_GA, tr_code_ga(), TR_QT), (TR_QT, tr_code_qt(), TR_QR), (TR_QR, tr_code_qr(), TR_END))
+    assert not any(b[off(TR_CODE):off(TR_END)]), "trials code region not zero"
+    assert not any(b[off(TRD):off(TRD) + 0x20]), "trials data region not zero"
+    for a, code, limit in parts:
+        assert a + len(code) <= limit, (hex(a), len(code))
+        b[off(a):off(a) + len(code)] = code
+    j_ga = 0x08000000 | (GA >> 2)
+    assert struct.unpack_from("<I", b, off(SITE_GA))[0] == j_ga, "practice start is not `j GA`"
+    struct.pack_into("<I", b, off(SITE_GA), 0x08000000 | (TR_GA >> 2))
+    jal_qt = 0x0C000000 | (QT >> 2)
+    sites = [i for i in range(off(0x3A2D80), off(0x3B34B0), 4) if struct.unpack_from("<I", b, i)[0] == jal_qt]
+    assert len(sites) == 1, sites
+    struct.pack_into("<I", b, sites[0], 0x0C000000 | (TR_QT >> 2))
+    jal_qrc = 0x0C000000 | (QRC >> 2)
+    for s in QR_SITES:
+        assert struct.unpack_from("<I", b, off(s))[0] == jal_qrc, hex(s)
+        struct.pack_into("<I", b, off(s), 0x0C000000 | (TR_QR >> 2))
+
+
+
+# COMMAND (practice record / playback) with tags and quick shifts. Vanilla: no shift while programming, the playback stopped
+# at the shift, and a recording char1 > char2 > char3 was saved to char3's slot.
+CMD_SHIFT_CLEAR = (0x185868, 0xA0600000, 0)   # FUN_001857C0 (team controller): `sb zero,0(v1)` cleared the playback entry 0x9E8AF0
+# `bne v0,v1,+3` after `lbu v0,0x9E95C0` / `li v1,9`: the tag / shift checks FUN_0018A630 (partner), FUN_0018A7A0, FUN_0018A8C0,
+# FUN_0018A9F0 (quick shift), FUN_0018AB50 (tag) returned 0xFF while the COMMAND menu is active (mode 8, 0x9E95C0 == 9) -> `b +3`.
+CMD_SHIFT_GATES = (0x18A67C, 0x18A7E0, 0x18A900, 0x18AA30, 0x18AB90)
+# FUN_0033CC90 (COMMAND menu actions): the common part stored the CURRENT point char id (s0) to 0x9E8B11 + side * 0x4B4 and every
+# case used s0. Now the common store is gone (0x33CD20 -> nop); case 10 (load: menu open, also reached from case 6) stores s0 itself
+# (room from a shorter address calculation); case 7 (save) loads the char id stored at record start / menu open (`lbu s0,1(v0)`).
+CMD_SLOT_STORE = (0x33CD20, 0xA0B00000, 0)
+CMD_SAVE_BLOCK = (0x33CE8C,   # case 7, 18 words (R5900 3-operand mult kept as raw words)
+    "211071009d00043c12e603340400452418384302b204022490b28424b004062418180272212087009f00023c21186400128b4224020064242110510000004294489c040c000062a4",
+    "211071009d00043c12e60334040045241838430201005090b204022490b284241818027221208700b004062421186400000000000200642400000000feffa294489c040c000062a4")
+CMD_LOAD_BLOCK = (0x33CF08,   # case 10, 12 words
+    "9f00023c108b4224218051002110a7000400042621986200489c040c020065269f00033c00006696128b632421287100",
+    "9f00023c108b422421105100010050a0258040002110a7000400042621986200489c040c020065260000669602000526")
+
+
+def patch_cmdshift(b, off):
+    """COMMAND recording / playback with tags and quick shifts, saved to the char that was point at the start (ATG 2026-11-27)."""
+    for a, orig, new in (CMD_SHIFT_CLEAR, CMD_SLOT_STORE):
+        assert struct.unpack_from("<I", b, off(a))[0] == orig, hex(a)
+        struct.pack_into("<I", b, off(a), new)
+    for a in CMD_SHIFT_GATES:
+        assert struct.unpack_from("<I", b, off(a))[0] == 0x14430003, hex(a)
+        struct.pack_into("<I", b, off(a), 0x10000003)
+    for a, orig, new in (CMD_SAVE_BLOCK, CMD_LOAD_BLOCK):
+        o, n = bytes.fromhex(orig), bytes.fromhex(new)
+        assert len(o) == len(n) and b[off(a):off(a) + len(o)] == o, hex(a)
+        b[off(a):off(a) + len(n)] = n
+
+
 def patch_version(b, off):
     code = version_stub()
     assert len(code) <= 0x300, len(code)          # zero run ends 0x3B34BC; "V1.6.1" needs 0x280
@@ -4218,7 +4798,7 @@ GA_LIST_SHORT = 0x3D2F38          # vanilla GUARD list of the other ACTIONs: OFF
 
 def patch_ukemi(b, off):
     """practice UKEMI option (ukemi_ps2.py): own tech routine in the dummy AI, DOWN removed from the GUARD lists, option byte reset and saved."""
-    code = opt_asm(UK.ukemi_source(GA_MODE, GA_RNG), UK.UK_CODE)
+    code = opt_asm(UK.ukemi_source(GA_MODE, GA_RNG, qrsup=True), UK.UK_CODE)
     assert UK.UK_CODE + len(code) <= UK.UK_SAVE, hex(len(code))
     sv = opt_asm(UK.save_source(OPT_ST_SAVE), UK.UK_SAVE)
     ld = opt_asm(UK.load_source(OPT_ST_LOAD), UK.UK_LOAD)
@@ -4242,6 +4822,29 @@ def patch_ukemi(b, off):
     site, orig = UK.UK_HOOK
     assert struct.unpack_from("<I", b, off(site))[0] == orig, hex(site)
     struct.pack_into("<I", b, off(site), 0x0C000000 | (UK.UK_CODE >> 2))
+    # QUICK RESET (QRC entry): stop both COMMAND playbacks (the dummy went on with its recording after a QUICK RESET) and block the ukemi AI for a
+    # few frames (it still saw the old 'falling near the floor' state of the reset dummy and teched at the start).  ATG 2026-12-02.
+    p_hi, p_lo = hi_lo(0x9E8AF0)
+    q_hi, q_lo = hi_lo(UK.UK_QRSUP)
+    qx = opt_asm(f"""
+    lui $t0, 0x3b
+    lw $t1, -0x4f84($t0)
+    beqz $t1, qx_back
+    nop
+    lui $t2, {p_hi:#x}
+    sb $zero, {sx(p_lo)}($t2)
+    sb $zero, {sx(p_lo + 0xC)}($t2)
+    lui $t2, {q_hi:#x}
+    addiu $t3, $zero, {UK.UK_QRSUP_FRAMES}
+    sb $t3, {sx(q_lo)}($t2)
+qx_back:
+    j {QRC + 8:#x}
+    nop
+""", UK.UK_QRX)
+    assert len(qx) <= 0x60 and not any(b[off(UK.UK_QRX):off(UK.UK_QRX) + 0x60])
+    b[off(UK.UK_QRX):off(UK.UK_QRX) + len(qx)] = qx
+    assert struct.unpack_from("<II", b, off(QRC)) == (0x3C08003B, 0x8D09B07C), "QRC entry instructions"
+    struct.pack_into("<II", b, off(QRC), 0x08000000 | (UK.UK_QRX >> 2), 0)
     # GUARD lists without DOWN (4): the full list of the ACTIONs in GA_ACTIONS and the short list (OFF, DOWN, S-SHIFT) of the others
     assert bytes(b[off(GA_LIST):off(GA_LIST) + GA_NVAL + 1]) == bytes(list(range(GA_NVAL)) + [0xFF])
     new = [v for v in range(GA_NVAL) if v != 4] + [0xFF]
@@ -4543,6 +5146,8 @@ def patch_elf(elf: bytes, hitbox=True, unlock=True, rematch=True, samechars=True
             patch_movelist(b, off)
         if "guardall" in active:
             patch_guardall(b, off)
+        if "cmdedit" in active:
+            patch_cmdshift(b, off)
     if optdisplay:
         patch_optdisplay(b, off)
     if ukemi and display and optdisplay and "guardall" in set(PRACTICE_STAGES[:STAGE_LAST_GROUP[stage]]):
@@ -4571,7 +5176,11 @@ def patch_elf(elf: bytes, hitbox=True, unlock=True, rematch=True, samechars=True
         assert not any(b[off(a):off(a) + n]), f"region {a:#x} not zero"
     b[off(CAVE):off(CAVE) + len(code)] = code
     th = opt_asm(throwdmg_stub(), TH_STUB)                         # throw damage (the HUD code calls it, 2026-11-27)
-    assert TH_STUB + len(th) <= TH_END, hex(len(th))
+    assert TH_STUB + len(th) <= REGEN_BUSY, hex(len(th))
+    dz = opt_asm(dizzy_stub(), DZ_LEAF)
+    assert DZ_LEAF + len(dz) <= TH_END, hex(len(dz))
+    assert not any(b[off(DZ_LEAF):off(DZ_LEAF) + len(dz)]), f"region {DZ_LEAF:#x} not zero"
+    b[off(DZ_LEAF):off(DZ_LEAF) + len(dz)] = dz
     assert not any(b[off(TH_STUB):off(TH_STUB) + len(th)]), f"region {TH_STUB:#x} not zero"
     assert not any(b[off(TH_STATE):off(TH_STATE) + 0x10]), f"throw damage state {TH_STATE:#x} not zero"
     b[off(TH_STUB):off(TH_STUB) + len(th)] = th
@@ -4590,6 +5199,8 @@ def patch_elf(elf: bytes, hitbox=True, unlock=True, rematch=True, samechars=True
         b[off(a):off(a) + len(v)] = v
     if display:
         struct.pack_into("<I", b, off(PRACTICE_FLAG), 1)
+        if {"quickreset", "gauge"} <= set(PRACTICE_STAGES[:STAGE_LAST_GROUP[stage]]):
+            patch_orderreset(b, off)       # after the HUD cave (its `jal QT`), needs QRC (quickreset) and `j GA` (gauge)
     hi, lo = hi_lo(CAVE)
     for lui_a, addiu_a in HOOKS:
         assert struct.unpack_from("<I", b, off(lui_a))[0] == 0x3C040019, hex(lui_a)   # lui $a0,0x19
